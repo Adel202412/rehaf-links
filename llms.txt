@@ -1,0 +1,19 @@
+# REHAF Project Management — Abu Dhabi & UAE Business Solutions
+
+> Official overview of REHAF Project Management, a bilingual (English & Arabic) business solution provider based in Abu Dhabi, United Arab Emirates.
+
+## Core Services
+- **Job Applications (`/`)**: Daily updated UAE job openings (e.g., carpentry helpers, wood painters, site installation foremen) with direct PDF CV submission.
+- **Business Hiring Service (`/`)**: Fast recruitment matching for UAE business owners (typical response from 5 minutes up to 48 hours), supporting face-to-face, online, or direct hire.
+- **Business Consultancy & Custom Solutions (`/`)**: Cost analysis, business plans, project management, project design, and customized operational solutions.
+- **Abu Dhabi Company Setup Guide (`/setup-business`)**: Up-to-date 2026 guide covering mainland licences (Tajer Abu Dhabi from AED 790, Standard Economic Licence from AED 1,200), Abu Dhabi free zones (ADGM, KEZAD, Masdar City Free Zone, twofour54), MOHRE establishment cards, ICP residency visas (AED 3,500–6,000+), mandatory Department of Health insurance (from ~AED 600–1,200+/year), and Federal Tax Authority VAT (5% above AED 375,000) & Corporate Tax (0% up to AED 375,000; 9% above; mandatory registration within 3 months of incorporation; Small Business Relief under AED 3M extended through 2029).
+
+## Key Pages & Data
+- Home & Services Hub: `/`
+- Live Daily Vacancies JSON: `/vacancies.json`
+- Complete Abu Dhabi Company Setup Guide (2026): `/setup-business`
+
+## Contact
+- Email: lilafutum@gmail.com
+- Location: Abu Dhabi, United Arab Emirates
+- Languages: English, Arabic
