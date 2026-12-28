@@ -1,5 +1,8 @@
 {
   "name": "REHAF Project Management 2.2",
   "description": "Minimal links hub with info.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

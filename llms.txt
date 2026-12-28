@@ -6,14 +6,17 @@
 - **Job Applications (`/`)**: Daily updated UAE job openings (e.g., carpentry helpers, wood painters, site installation foremen) with direct PDF CV submission.
 - **Business Hiring Service (`/`)**: Fast recruitment matching for UAE business owners (typical response from 5 minutes up to 48 hours), supporting face-to-face, online, or direct hire.
 - **Business Consultancy & Custom Solutions (`/`)**: Cost analysis, business plans, project management, project design, and customized operational solutions.
+- **Project Management Services (`/`)**: Request PM consultancy for your project — planning & schedule, cost & budget, site supervision, and quality & delivery.
+- **REHAF Store (`/store`)**: Daily UAE hardware, LED lighting panels/downlights, silicones & sealants, faucets & shower sets, and maintenance tools in AED. Supports Retail (single unit) and B2B Contractor (carton pack) pricing with automatic 5% UAE VAT calculation and instant WhatsApp dispatch.
 - **Abu Dhabi Company Setup Guide (`/setup-business`)**: Up-to-date 2026 guide covering mainland licences (Tajer Abu Dhabi from AED 790, Standard Economic Licence from AED 1,200), Abu Dhabi free zones (ADGM, KEZAD, Masdar City Free Zone, twofour54), MOHRE establishment cards, ICP residency visas (AED 3,500–6,000+), mandatory Department of Health insurance (from ~AED 600–1,200+/year), and Federal Tax Authority VAT (5% above AED 375,000) & Corporate Tax (0% up to AED 375,000; 9% above; mandatory registration within 3 months of incorporation; Small Business Relief under AED 3M extended through 2029).
 
 ## Key Pages & Data
 - Home & Services Hub: `/`
+- REHAF Store: `/store`
 - Live Daily Vacancies JSON: `/vacancies.json`
 - Complete Abu Dhabi Company Setup Guide (2026): `/setup-business`
 
 ## Contact
-- Email: lilafutum@gmail.com
+- Email: info@rehaf.ae
 - Location: Abu Dhabi, United Arab Emirates
 - Languages: English, Arabic

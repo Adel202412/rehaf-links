@@ -43,8 +43,8 @@
         "url": "https://rehaf.me/",
         "logo": "https://rehaf.me/assets/logo.webp",
         "image": "https://rehaf.me/assets/mascot.webp",
-        "email": "mailto:lilafutum@gmail.com",
-        "description": "REHAF is an Abu Dhabi business solution provider specializing in recruitment and hiring services, Abu Dhabi company setup consultancy, cost analysis, business plans, and AI workflow automation.",
+        "email": "mailto:info@rehaf.ae",
+        "description": "REHAF is an Abu Dhabi business solution provider specializing in recruitment and hiring services, Abu Dhabi company setup consultancy, cost analysis, and business plans.",
         "areaServed": {
           "@type": "Country",
           "name": "United Arab Emirates"
@@ -95,7 +95,7 @@
             "name": "What is REHAF?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "REHAF is a Business Solution Provider. We help with consultancy, recruitment, management, cost analysis, business plans, design, AI automation, and customized solutions for growth."
+              "text": "REHAF is a Business Solution Provider. We help with consultancy, recruitment, management, cost analysis, business plans, design, and customized solutions for growth."
             }
           },
           {
@@ -103,7 +103,7 @@
             "name": "What services does REHAF provide?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Our main service is customizing solutions for clients: hiring and recruitment, project setup and design, and AI automation and digital solutions."
+              "text": "Our main service is customizing solutions for clients: hiring and recruitment, project setup and design, and digital solutions."
             }
           },
           {
@@ -127,7 +127,7 @@
             "name": "How can I apply for a job or contact REHAF?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Use the Apply for a Job form on REHAF or email lilafutum@gmail.com. Daily open vacancies are listed directly on the page."
+              "text": "Use the Apply for a Job form on REHAF or email info@rehaf.ae. Daily open vacancies are listed directly on the page."
             }
           }
         ]
@@ -154,98 +154,285 @@
 
 <body class="min-h-screen antialiased">
 
-<main class="mx-auto max-w-2xl px-5 py-8 flex flex-col items-center gap-6">
-
-  <!-- Logo / Mascot (now logo.webp) -->
-  <div class="w-56 md:w-72">
-    <img
-      src="/assets/mascot.webp"
-      alt="REHAF Project Management Mascot"
-      class="rounded-2xl mx-auto"
-      loading="lazy"
-    />
-  </div>
-
-  <!-- Title -->
-  <div class="text-center">
-    <h1 class="text-6xl font-black tracking-wide">REHAF</h1>
-    <hr class="border-white/60 mt-1" />
-  </div>
-
-  <!-- Subtitle -->
-  <h2 class="text-base font-black tracking-wide -mt-4">
-    Project Management
-  </h2>
-
-  <!-- Language toggle -->
-  <div class="w-full flex justify-end">
-    <button id="langToggle" class="btn rounded-xl px-3 py-2 text-sm" type="button">
-      EN / AR
-    </button>
-  </div>
-
-  <!-- Welcome -->
-  <section class="card rounded-2xl p-4 text-center w-full">
-    <p id="welcomeText" class="text-base md:text-lg">Hi there! I’m REHAF. I’m here to make your projects simple and your business happy.</p>
-  </section>
-
-  <!-- Consent -->
-  <div id="consentText" class="text-sm md:text-base text-center opacity-90 max-w-xl">
-    <ul class="list-disc list-inside pl-5 m-0">
-      <li class="text-start">Please choose the right option, or your request will not proceed.</li>
-      <li class="text-start">By continuing, you agree that your request may be processed automatically and securely stored for service quality purposes.</li>
-    </ul>
-  </div>
-
-  <!-- Vacancies -->
-  <section class="card rounded-2xl p-4 w-full">
-    <div class="flex items-center gap-3 mb-3">
-      <h2 id="vacTitle" class="text-xl font-semibold flex-1">Vacancies open for today</h2>
-      <span id="todayDate" class="text-sm opacity-80"></span>
+<!-- Full-width white hero band so the mascot video blends seamlessly -->
+<header class="hero-band w-full">
+  <div class="mx-auto max-w-2xl px-5 pt-3 pb-5 flex flex-col items-center">
+    <!-- Top bar: subtle EN/AR switch -->
+    <div class="w-full flex justify-end mb-1 anim-in" style="--d:0">
+      <button id="langToggle" class="hero-lang-btn rounded-xl px-3 py-1.5 text-sm font-bold" type="button">
+        EN / AR
+      </button>
     </div>
 
-    <ul id="vacList" class="list-none max-h-48 overflow-y-auto pr-2"></ul>
+    <!-- Animated Mascot Video (blends into pure white band) -->
+    <div class="w-48 md:w-56 mascot-stage anim-in" style="--d:0">
+      <video
+        id="heroMascotVideo"
+        class="mx-auto w-full h-auto block mascot-media"
+        autoplay
+        loop
+        muted
+        playsinline
+        poster="/assets/mascot.webp"
+        aria-label="REHAF Project Management Mascot"
+      >
+        <source src="/assets/ASSE/mascotvideo.webm" type="video/webm" />
+      </video>
+      <img
+        id="heroMascotFallback"
+        src="/assets/mascot.webp"
+        alt="REHAF Project Management Mascot"
+        class="mx-auto w-full h-auto mascot-media"
+        hidden
+      />
+    </div>
+
+    <!-- Brand Title -->
+    <div class="text-center mt-1 anim-in" style="--d:1">
+      <h1 class="hero-title text-5xl md:text-6xl font-black tracking-wide leading-none">REHAF</h1>
+      <hr class="hero-rule mt-1.5" />
+    </div>
+    <h2 class="hero-subtitle text-sm md:text-base font-extrabold tracking-widest uppercase mt-1.5 anim-in" style="--d:2">
+      Project Management
+    </h2>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl px-5 py-6 flex flex-col items-center gap-5">
+
+  <!-- 1. Vacancies FIRST — instantly noticeable on load -->
+  <section id="vacanciesCard" class="card vac-hero-card rounded-2xl p-4 w-full anim-in" style="--d:2" aria-labelledby="vacTitle">
+    <div class="flex items-center gap-2.5 mb-3">
+      <span class="vac-live-dot" aria-hidden="true"></span>
+      <h2 id="vacTitle" class="text-xl font-bold flex-1 leading-tight">Vacancies open for today</h2>
+      <span id="vacCountBadge" class="vac-count-badge" hidden>0</span>
+      <span id="todayDate" class="text-xs opacity-75 whitespace-nowrap"></span>
+    </div>
+
+    <ul id="vacList" class="list-none space-y-2"></ul>
     <p id="vacEmpty" class="text-center opacity-80 mt-2"></p>
+    <p id="vacHint" class="text-xs opacity-70 mt-2 text-center" hidden></p>
   </section>
 
-  <!-- Links (crawlable initial links, enhanced by app.js) -->
-  <div id="links" class="mt-2 grid gap-3 w-full">
-    <a href="/setup-business" class="btn rounded-2xl p-4 block transition">
-      <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl grid place-items-center text-xl bg-white/10">🏢</div>
-        <div class="flex-1">
-          <div class="font-semibold text-xl">Company Setup Guide (Abu Dhabi)</div>
-          <div class="text-base opacity-90">Start your business step-by-step.</div>
-        </div>
-      </div>
-    </a>
+  <!-- 2. Main Visual Action Tiles (crawlable initial links, enhanced by app.js) -->
+  <div id="links" class="w-full anim-in" style="--d:3">
+    <div class="action-grid-secondary">
+      <a href="/store" class="action-slim action-slim--supplies">
+        <span class="action-chip action-chip--teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <span class="action-slim__body">
+          <span class="action-slim__title">REHAF Store</span>
+          <span class="action-badge">Shop AED</span>
+        </span>
+        <span class="action-slim__arrow" aria-hidden="true">→</span>
+      </a>
+      <a href="/setup-business" class="action-slim action-slim--setup">
+        <span class="action-chip action-chip--indigo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+        </span>
+        <span class="action-slim__body">
+          <span class="action-slim__title">Company Setup</span>
+          <span class="action-badge">2026 Guide</span>
+        </span>
+        <span class="action-slim__arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
   </div>
 
+  <!-- 2b. Project Management Services (PMP Quick Lessons + 1 Consultancy CTA) -->
+  <section id="pmSection" class="card pm-card rounded-2xl p-4 w-full anim-in" style="--d:4" aria-labelledby="pmTitle">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="pm-header-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+        </span>
+        <h2 id="pmTitle" class="text-lg md:text-xl font-bold leading-tight">Project Management Services</h2>
+      </div>
+      <span id="pmBadge" class="pm-badge">PMP Quick Lessons</span>
+    </div>
+
+    <div id="pmGrid" class="pm-grid">
+      <button type="button" class="pm-tile" data-pm-lesson="planning">
+        <span class="pm-tile__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 12h12"/><path d="M3 18h8"/><circle cx="19" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>
+        </span>
+        <span class="pm-tile__title">Planning &amp; Schedule</span>
+        <span class="pm-tile__tag">Lesson</span>
+      </button>
+      <button type="button" class="pm-tile" data-pm-lesson="cost">
+        <span class="pm-tile__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+        </span>
+        <span class="pm-tile__title">Cost &amp; Budget</span>
+        <span class="pm-tile__tag">Lesson</span>
+      </button>
+      <button type="button" class="pm-tile" data-pm-lesson="supervision">
+        <span class="pm-tile__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M2 15h20v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2z"/><path d="M10 10V6a2 2 0 0 1 4 0v4"/></svg>
+        </span>
+        <span class="pm-tile__title">Site Supervision</span>
+        <span class="pm-tile__tag">Lesson</span>
+      </button>
+      <button type="button" class="pm-tile" data-pm-lesson="quality">
+        <span class="pm-tile__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <span class="pm-tile__title">Quality &amp; Delivery</span>
+        <span class="pm-tile__tag">Lesson</span>
+      </button>
+    </div>
+
+    <div class="mt-3 flex justify-center">
+      <button id="pmCtaBtn" type="button" class="pm-cta">
+        <span id="pmCtaText">Request PM Consultancy</span>
+        <span class="pm-cta__arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- PMP Quick Lesson Popup Modal -->
+  <div id="pmLessonModal" class="rehaf-modal pm-lesson-modal" aria-hidden="true">
+    <div class="rehaf-modal__backdrop" data-close-lesson="1"></div>
+    <div class="rehaf-modal__panel pm-lesson-panel" role="dialog" aria-modal="true" aria-labelledby="pmLessonTitle">
+      <div class="rehaf-modal__header pm-lesson-header">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="pmLessonIcon" class="pm-lesson-hero-icon" aria-hidden="true"></div>
+          <div class="min-w-0">
+            <div id="pmLessonDomain" class="pm-lesson-domain">Real Example · Business</div>
+            <h3 id="pmLessonTitle" class="rehaf-modal__title">Lesson Title</h3>
+          </div>
+        </div>
+        <button id="pmLessonClose" type="button" class="rehaf-modal__close" aria-label="Close" data-close-lesson="1">✕</button>
+      </div>
+
+      <div id="pmLessonTabs" class="pm-lesson-tabs" role="tablist" aria-label="PMP Lessons"></div>
+
+      <div id="pmLessonBody" class="pm-lesson-body"></div>
+
+      <div class="pm-lesson-footer">
+        <div class="pm-lesson-nav">
+          <button id="pmLessonPrev" type="button" class="pm-lesson-nav-btn">← Prev</button>
+          <button id="pmLessonNext" type="button" class="pm-lesson-nav-btn">Next →</button>
+        </div>
+        <button id="pmLessonConsultBtn" type="button" class="pm-lesson-consult-btn">Request PM Help →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Visual Icon-Driven 3-Step Workflow -->
+  <section id="workflowCard" class="card rounded-2xl p-4 w-full anim-in" style="--d:4" aria-labelledby="workflowTitle">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <h2 id="workflowTitle" class="text-lg font-bold">How it works</h2>
+      <div class="workflow-tabs" role="tablist" aria-label="Service workflows">
+        <button type="button" class="workflow-tab is-active" role="tab" aria-selected="true" data-workflow="apply_job">Job Seeker</button>
+        <button type="button" class="workflow-tab" role="tab" aria-selected="false" data-workflow="hire_req">Hiring</button>
+        <button type="button" class="workflow-tab" role="tab" aria-selected="false" data-workflow="consult_req">Consultancy</button>
+      </div>
+    </div>
+
+    <div id="workflowSteps" class="workflow-track" role="tabpanel">
+      <div class="workflow-step" style="--s:0">
+        <div class="workflow-step__icon-wrap">
+          <span class="workflow-step__badge">1</span>
+          <svg viewBox="0 0 24 24" class="workflow-step__svg" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+        </div>
+        <div class="workflow-step__title">Pick a role</div>
+        <div class="workflow-step__desc">Tap any vacancy above.</div>
+      </div>
+      <div class="workflow-step" style="--s:1">
+        <div class="workflow-step__icon-wrap">
+          <span class="workflow-step__badge">2</span>
+          <svg viewBox="0 0 24 24" class="workflow-step__svg" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        </div>
+        <div class="workflow-step__title">Upload CV</div>
+        <div class="workflow-step__desc">Quick details + PDF.</div>
+      </div>
+      <div class="workflow-step" style="--s:2">
+        <div class="workflow-step__icon-wrap">
+          <span class="workflow-step__badge">3</span>
+          <svg viewBox="0 0 24 24" class="workflow-step__svg" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.84.31 1.72.53 2.62.65A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <div class="workflow-step__title">We call you</div>
+        <div class="workflow-step__desc">Fast review &amp; reply.</div>
+      </div>
+    </div>
+
+    <div class="mt-3 flex justify-center">
+      <button id="workflowCta" type="button" class="workflow-cta">
+        <span id="workflowCtaText">Apply for a Job</span>
+        <span class="workflow-cta__arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. Welcome & Consent (preserved quietly below visual actions) -->
+  <section class="w-full text-center px-2 pt-1 opacity-90 anim-in" style="--d:5">
+    <p id="welcomeText" class="text-sm md:text-base font-semibold">Hi there! I’m REHAF. I’m here to make your projects simple and your business happy.</p>
+    <div id="consentText" class="text-xs md:text-sm opacity-80 max-w-xl mx-auto mt-2">
+      <ul class="list-disc list-inside pl-5 m-0">
+        <li class="text-start">Please choose the right option, or your request will not proceed.</li>
+        <li class="text-start">By continuing, you agree that your request may be processed automatically and securely stored for service quality purposes.</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- Footer -->
-  <div class="mt-6 border-t border-white/30 pt-4 text-sm opacity-90 flex flex-col items-center gap-2 w-full">
+  <div class="mt-2 border-t border-white/30 pt-4 text-sm opacity-90 flex flex-col items-center gap-1.5 w-full anim-in" style="--d:6">
     <p>© <span id="year"></span> REHAF.</p>
-    <a id="email" href="mailto:lilafutum@gmail.com" class="underline underline-offset-4">
-      lilafutum@gmail.com
+    <a id="email" href="mailto:info@rehaf.ae" class="underline underline-offset-4">
+      info@rehaf.ae
     </a>
   </div>
 
 </main>
 
-<!-- FAQ Floating Button -->
-<a class="rehaf-faq-launcher" id="faqBtn" href="#" aria-label="Open FAQ chat">
-  <span class="rehaf-faq-avatar">
-    <img src="/assets/mascot.webp" alt="FAQ Logo">
+<!-- FAQ & AI Floating Button -->
+<a class="rehaf-faq-launcher" id="faqBtn" href="#" aria-label="Open FAQ and AI assistant">
+  <span class="rehaf-faq-avatar-wrap">
+    <span class="rehaf-faq-ring" aria-hidden="true"></span>
+    <span class="rehaf-faq-avatar">
+      <img src="/assets/mascot.webp" alt="REHAF Assistant Logo">
+    </span>
   </span>
-  <span class="rehaf-faq-label">FAQ Chat</span>
+  <span class="rehaf-faq-label" id="faqLauncherLabel">FAQ &amp; AI</span>
 </a>
 
-<!-- FAQ Panel -->
-<div class="rehaf-faq-panel" id="faqPanel" role="dialog" aria-modal="true" aria-label="REHAF Assistant — FAQ">
+<!-- FAQ & Limited AI Panel -->
+<div class="rehaf-faq-panel" id="faqPanel" role="dialog" aria-modal="true" aria-label="REHAF Assistant">
   <div class="rehaf-faq-header">
-    <span id="faqTitle">REHAF Assistant — FAQ</span>
-    <button class="rehaf-faq-close" id="faqClose" type="button">✕</button>
+    <span id="faqTitle">REHAF Assistant</span>
+    <button class="rehaf-faq-close" id="faqClose" type="button" aria-label="Close">✕</button>
   </div>
-  <div class="rehaf-faq-body" id="faqBody"></div>
+
+  <div class="faq-mode-bar" role="tablist" aria-label="Assistant mode">
+    <button type="button" class="faq-mode-tab is-active" id="tabFaqMode" role="tab" aria-selected="true">Quick FAQ</button>
+    <button type="button" class="faq-mode-tab" id="tabAiMode" role="tab" aria-selected="false">
+      <span id="tabAiLabel">AI Chat</span>
+      <span class="faq-quota-pill" id="aiQuotaPill" hidden>10 left</span>
+    </button>
+  </div>
+
+  <div class="rehaf-faq-body" id="faqBody" role="tabpanel"></div>
+
+  <div class="ai-chat" id="aiChatView" role="tabpanel" hidden>
+    <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+    <div class="ai-chips" id="aiChips"></div>
+    <div class="ai-limit-banner" id="aiLimitBanner" hidden></div>
+    <form class="ai-input-row" id="aiChatForm" autocomplete="off">
+      <input
+        type="text"
+        id="aiChatInput"
+        class="ai-input"
+        maxlength="400"
+        placeholder="Ask about jobs, hiring, or setup…"
+        aria-label="Ask REHAF AI"
+      />
+      <button type="submit" id="aiSendBtn" class="ai-send-btn" aria-label="Send message">
+        <span id="aiSendArrow" aria-hidden="true">→</span>
+      </button>
+    </form>
+  </div>
 </div>
 
 </body>
