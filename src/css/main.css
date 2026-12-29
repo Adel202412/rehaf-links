@@ -3617,7 +3617,1155 @@ html[lang="ar"] .arcade-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arcade-overlay-r {
+  .arcade-overlay-r,
+  .speed-r-badge,
+  .g2048-cell {
     animation: none !important;
+  }
+}
+
+/* =========================================================
+   REHAF Secret Arcade — Switcher & 5 Cartoon Math Games
+   ========================================================= */
+[data-game-panel][hidden],
+.mg-start-card[hidden],
+.mg-play-card[hidden],
+.g2048-overlay[hidden],
+#gateOverlay[hidden] {
+  display: none !important;
+}
+
+#arcadeStageAnchor {
+  scroll-margin-top: 76px;
+}
+
+.arcade-game-tile {
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.arcade-game-tile.is-selected {
+  background: #fde047;
+  color: #103630;
+  border: 3px solid #103630;
+  box-shadow: 0 5px 0 #103630;
+  transform: translateY(-2px);
+}
+
+.arcade-game-tile.is-selected .arcade-game-tile__desc {
+  opacity: 0.9;
+  font-weight: 700;
+}
+
+.arcade-game-tile__icon--coral {
+  background: #fb7185;
+  color: #ffffff;
+}
+
+.arcade-game-tile__icon--sky {
+  background: #7dd3fc;
+  color: #103630;
+}
+
+.arcade-game-tile__icon--lime {
+  background: #86efac;
+  color: #103630;
+}
+
+.arcade-tile-glyph {
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.arcade-tile-glyph--sm {
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+
+.arcade-game-tile--link {
+  grid-column: 1 / -1;
+}
+
+.mg-hud-2 {
+  grid-template-columns: repeat(2, minmax(64px, 1fr));
+}
+
+.mg-hud-3 {
+  grid-template-columns: repeat(3, minmax(60px, 1fr));
+}
+
+.mg-level-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mg-tab-btn {
+  flex: 1 1 88px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 2.5px solid #103630;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #103630;
+  transition: transform 110ms ease, background-color 110ms ease;
+}
+
+.mg-tab-btn.is-active {
+  background: #fde047;
+  color: #103630;
+}
+
+.mg-tab-btn:active,
+.mg-btn:active,
+.speed-opt-btn:active,
+.target-tile:active,
+.target-op-btn:active,
+.kakuro-key:active,
+.mg-pad-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #103630;
+}
+
+.mg-start-card,
+.mg-play-card,
+.target-stage,
+.kakuro-stage {
+  margin-top: 12px;
+  background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 100%);
+  color: #103630;
+  border: 3px solid #103630;
+  border-radius: 20px;
+  padding: 18px 14px;
+  box-shadow: 0 5px 0 #103630;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.mg-start-title {
+  font-family: "Fredoka", "Zain", "Source Sans 3", sans-serif;
+  font-size: clamp(20px, 4.5vw, 28px);
+  font-weight: 700;
+  color: #103630;
+  margin: 0;
+  text-align: center;
+}
+
+.mg-feedback {
+  min-height: 24px;
+  margin: 0;
+  font-family: "Fredoka", "Zain", "Source Sans 3", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #103630;
+  text-align: center;
+}
+
+.mg-feedback.is-good {
+  color: #047857;
+}
+
+.mg-feedback.is-bad {
+  color: #be123c;
+}
+
+.mg-feedback.is-hint {
+  color: #b45309;
+}
+
+.mg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.mg-toolbar--center {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.mg-btn {
+  background: #ffffff;
+  color: #103630;
+  border: 2.5px solid #103630;
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #103630;
+  transition: transform 100ms ease, background-color 100ms ease;
+}
+
+.mg-btn:hover:not(:disabled) {
+  background: #f0fdfa;
+}
+
+.mg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mg-btn--yellow {
+  background: #fde047;
+}
+
+.mg-btn--yellow:hover:not(:disabled) {
+  background: #fef08a;
+}
+
+.mg-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+/* --- Game 2: Speed Math Dash --- */
+.speed-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.speed-r-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #14b8a6;
+  color: #ffffff;
+  border: 3px solid #103630;
+  box-shadow: 0 3px 0 #103630;
+  display: grid;
+  place-items: center;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+}
+
+.speed-r-badge.is-cheer {
+  animation: mgCheer 340ms ease;
+  background: #22c55e;
+}
+
+.speed-r-badge.is-oops {
+  animation: mgOops 320ms ease;
+  background: #fb7185;
+}
+
+@keyframes mgCheer {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.22) rotate(-8deg); }
+  75% { transform: scale(0.95) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes mgOops {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-6deg); }
+  65% { transform: translateX(6px) rotate(6deg); }
+}
+
+.speed-question {
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(28px, 7vw, 44px);
+  font-weight: 700;
+  color: #103630;
+  letter-spacing: 0.02em;
+}
+
+.speed-options {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.speed-opt-btn {
+  background: #ffffff;
+  color: #103630;
+  border: 3px solid #103630;
+  border-radius: 16px;
+  padding: 14px 10px;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #103630;
+  transition: transform 90ms ease, background-color 110ms ease;
+}
+
+.speed-opt-btn:hover {
+  background: #fef9c3;
+  transform: translateY(-2px);
+}
+
+/* --- Game 3: 2048 Slide --- */
+.g2048-wrap {
+  position: relative;
+  width: min(100%, 360px);
+  margin: 12px auto 0;
+  touch-action: none;
+}
+
+.g2048-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #0f4c43;
+  border: 3px solid #103630;
+  box-shadow: 0 5px 0 #103630;
+}
+
+.g2048-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(16, 54, 48, 0.3);
+  display: grid;
+  place-items: center;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-weight: 700;
+  font-size: clamp(20px, 5.5vw, 28px);
+  color: #103630;
+  user-select: none;
+}
+
+.g2048-cell.val-2 { background: #fef9c3; border-color: #103630; }
+.g2048-cell.val-4 { background: #fde047; border-color: #103630; }
+.g2048-cell.val-8 { background: #fdba74; border-color: #103630; }
+.g2048-cell.val-16 { background: #fb923c; color: #ffffff; border-color: #103630; }
+.g2048-cell.val-32 { background: #fb7185; color: #ffffff; border-color: #103630; }
+.g2048-cell.val-64 { background: #f43f5e; color: #ffffff; border-color: #103630; }
+.g2048-cell.val-128 { background: #38bdf8; color: #103630; border-color: #103630; font-size: clamp(18px, 4.5vw, 24px); }
+.g2048-cell.val-256 { background: #818cf8; color: #ffffff; border-color: #103630; font-size: clamp(18px, 4.5vw, 24px); }
+.g2048-cell.val-512 { background: #a855f7; color: #ffffff; border-color: #103630; font-size: clamp(18px, 4.5vw, 24px); }
+.g2048-cell.val-1024 { background: #14b8a6; color: #ffffff; border-color: #103630; font-size: clamp(15px, 3.8vw, 20px); }
+.g2048-cell.val-2048 { background: #22c55e; color: #ffffff; border-color: #103630; font-size: clamp(15px, 3.8vw, 20px); }
+
+.g2048-cell.is-new {
+  animation: tilePop 180ms ease-out;
+}
+
+.g2048-cell.is-merged {
+  animation: tileBounce 220ms ease-out;
+}
+
+@keyframes tilePop {
+  0% { transform: scale(0.5); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tileBounce {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.g2048-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: rgba(16, 54, 48, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.g2048-overlay-box {
+  background: #fef9c3;
+  border: 3px solid #103630;
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 5px 0 #103630;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.g2048-pad {
+  margin: 12px auto 0;
+  width: 192px;
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  grid-template-rows: repeat(2, 50px);
+  gap: 8px;
+  justify-content: center;
+}
+
+.g2048-pad-up { grid-column: 2; grid-row: 1; }
+.g2048-pad-left { grid-column: 1; grid-row: 2; }
+.g2048-pad-down { grid-column: 2; grid-row: 2; }
+.g2048-pad-right { grid-column: 3; grid-row: 2; }
+
+.mg-pad-btn {
+  background: #5eead4;
+  color: #103630;
+  border: 3px solid #103630;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #103630;
+  cursor: pointer;
+}
+
+/* --- Game 4: Make the Target --- */
+.target-goal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #fde047;
+  color: #103630;
+  border: 3px solid #103630;
+  border-radius: 999px;
+  padding: 6px 22px;
+  box-shadow: 0 4px 0 #103630;
+}
+
+.target-goal-pill span {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.target-goal-pill strong {
+  font-family: "Fredoka", sans-serif;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.target-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-height: 68px;
+}
+
+.target-tile {
+  min-width: 68px;
+  height: 64px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #103630;
+  border: 3px solid #103630;
+  box-shadow: 0 4px 0 #103630;
+  font-family: "Fredoka", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 100ms ease, background-color 110ms ease;
+}
+
+.target-tile.is-selected {
+  background: #5eead4;
+  transform: translateY(-4px);
+}
+
+.target-tile.is-win {
+  background: #4ade80;
+  animation: tileBounce 380ms ease;
+}
+
+.target-ops {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.target-op-btn {
+  width: 52px;
+  height: 48px;
+  border-radius: 14px;
+  background: #bae6fd;
+  color: #103630;
+  border: 3px solid #103630;
+  box-shadow: 0 4px 0 #103630;
+  font-family: "Fredoka", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.target-op-btn.is-active {
+  background: #fb7185;
+  color: #ffffff;
+  transform: translateY(-3px);
+}
+
+/* --- Game 5: Cross-Sums (Mini Kakuro) --- */
+.kakuro-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.kakuro-puz-btn {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 2.5px solid #103630;
+  box-shadow: 0 3px 0 #103630;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.kakuro-puz-btn.is-done {
+  background: #86efac;
+  color: #103630;
+}
+
+.kakuro-puz-btn.is-active {
+  background: #fde047;
+  color: #103630;
+  transform: translateY(-2px);
+}
+
+.kakuro-board {
+  width: min(100%, 320px);
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  background: #103630;
+  border-radius: 16px;
+  border: 3px solid #103630;
+  box-shadow: 0 5px 0 rgba(16, 54, 48, 0.55);
+}
+
+.kakuro-clue {
+  aspect-ratio: 1 / 1;
+  background: #164e45;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kakuro-clue.has-clue {
+  background: linear-gradient(
+    to top right,
+    #164e45 calc(50% - 1.2px),
+    rgba(255, 255, 255, 0.65) 50%,
+    #1f6f62 calc(50% + 1.2px)
+  );
+}
+
+.kakuro-clue .kc-a {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(11px, 3vw, 14px);
+  font-weight: 700;
+  color: #fde047;
+  line-height: 1;
+}
+
+.kakuro-clue .kc-d {
+  position: absolute;
+  bottom: 4px;
+  left: 5px;
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(11px, 3vw, 14px);
+  font-weight: 700;
+  color: #99f6e4;
+  line-height: 1;
+}
+
+.kakuro-cell {
+  aspect-ratio: 1 / 1;
+  background: #ffffff;
+  color: #103630;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: "Fredoka", sans-serif;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.kakuro-cell.is-selected {
+  background: #fef08a;
+  border-color: #103630;
+  box-shadow: inset 0 0 0 2px #103630;
+}
+
+.kakuro-cell.is-bad {
+  background: #ffe4e6;
+  color: #be123c;
+  border-color: #fb7185;
+}
+
+.kakuro-pad {
+  width: min(100%, 330px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.kakuro-key {
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #103630;
+  border: 2.5px solid #103630;
+  box-shadow: 0 3px 0 #103630;
+  font-family: "Fredoka", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kakuro-key--erase {
+  background: #fecdd3;
+}
+
+/* --- Game 6: Math Gate Runner --- */
+.gate-canvas-wrap {
+  position: relative;
+  width: 100%;
+  margin-top: 12px;
+  aspect-ratio: 800 / 380;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #103630;
+  box-shadow: 0 5px 0 #103630;
+  background: #38bdf8;
+}
+
+#gateCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .arcade-shelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .arcade-game-tile {
+    padding: 10px 9px;
+    gap: 8px;
+  }
+  .arcade-game-tile__icon {
+    width: 34px;
+    height: 34px;
+  }
+  .arcade-game-tile__title {
+    font-size: 12.5px;
+  }
+  .arcade-game-tile__desc {
+    font-size: 10.5px;
+  }
+  .mg-hud-2,
+  .mg-hud-3 {
+    width: 100%;
+  }
+  .gate-canvas-wrap:has(#gateOverlay:not([hidden])) {
+    aspect-ratio: auto;
+    min-height: 205px;
+  }
+  .gate-canvas-wrap:has(#gateOverlay:not([hidden])) #gateCanvas {
+    position: absolute;
+    inset: 0;
+  }
+  .gate-canvas-wrap:has(#gateOverlay:not([hidden])) .arcade-overlay {
+    position: relative;
+    min-height: 205px;
+  }
+}
+
+/* =========================================================
+   REHAF Adult Brain Lab — KenKen, Nerdle, Sequences, Magic
+   ========================================================= */
+.adult-panel {
+  background: linear-gradient(165deg, #0f3d37 0%, #134e4a 55%, #1e3a5f 100%);
+}
+
+.adult-pill {
+  background: #0f172a;
+  color: #fde047;
+  border-color: #fde047;
+}
+
+.adult-shelf-card {
+  background: linear-gradient(165deg, #0f3430 0%, #134048 100%);
+}
+
+.adult-shelf-badge {
+  background: #fde047;
+  color: #0f172a;
+}
+
+.arcade-shelf-grid--adult {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.arcade-game-tile__icon--slate {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.arcade-game-tile__icon--emerald {
+  background: #6ee7b7;
+  color: #064e3b;
+}
+
+.arcade-game-tile__icon--violet {
+  background: #ddd6fe;
+  color: #3b0764;
+}
+
+.arcade-game-tile__icon--gold {
+  background: #fde68a;
+  color: #78350f;
+}
+
+/* --- KenKen (Calcudoku) --- */
+.ken-board {
+  width: min(100%, 350px);
+  display: grid;
+  gap: 0;
+  background: #103630;
+  border: 3px solid #103630;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 5px 0 rgba(16, 54, 48, 0.55);
+}
+
+.ken-cell {
+  aspect-ratio: 1 / 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #103630;
+  cursor: pointer;
+  padding: 0;
+  transition: filter 100ms ease;
+}
+
+.ken-cell.is-selected {
+  box-shadow: inset 0 0 0 4px #0284c7;
+  filter: brightness(1.04);
+}
+
+.ken-cell.is-bad {
+  background-color: #fecdd3 !important;
+  color: #9f1239;
+}
+
+.ken-clue {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(10px, 2.8vw, 13px);
+  font-weight: 700;
+  line-height: 1;
+  color: #0f3d37;
+}
+
+.ken-val {
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(22px, 5.5vw, 30px);
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.ken-pad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 340px);
+}
+
+.ken-pad .kakuro-key {
+  min-width: 48px;
+  flex: 1 1 48px;
+}
+
+/* --- Nerdle (Equation Lab) --- */
+.nerd-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 400px);
+}
+
+.nerd-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.nerd-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 2.5px solid #94a3b8;
+  display: grid;
+  place-items: center;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(16px, 4.4vw, 22px);
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nerd-cell.is-filled {
+  border-color: #103630;
+  background: #fefce8;
+}
+
+.nerd-cell.is-correct {
+  background: #10b981;
+  border-color: #065f46;
+  color: #ffffff;
+}
+
+.nerd-cell.is-present {
+  background: #f59e0b;
+  border-color: #92400e;
+  color: #ffffff;
+}
+
+.nerd-cell.is-absent {
+  background: #475569;
+  border-color: #1e293b;
+  color: #ffffff;
+}
+
+.nerd-keys {
+  width: min(100%, 400px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.nerd-key {
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 2.5px solid #103630;
+  box-shadow: 0 3px 0 #103630;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nerd-key--op {
+  background: #dbeafe;
+}
+
+.nerd-key--wide {
+  grid-column: span 2;
+  font-size: 14px;
+}
+
+.nerd-key--enter {
+  grid-column: span 3;
+  background: #fde047;
+}
+
+.nerd-key--del {
+  background: #fecdd3;
+}
+
+.nerd-key.is-correct {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.nerd-key.is-present {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.nerd-key.is-absent {
+  background: #64748b;
+  color: #e2e8f0;
+  opacity: 0.72;
+}
+
+/* --- Number Sequences --- */
+.seq-terms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.seq-term {
+  min-width: 52px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 3px solid #103630;
+  box-shadow: 0 4px 0 #103630;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(19px, 4.5vw, 26px);
+  font-weight: 700;
+  text-align: center;
+}
+
+.seq-term--blank {
+  background: #fde047;
+  color: #103630;
+}
+
+/* --- Magic Square --- */
+.mag-board {
+  width: min(100%, 340px);
+  display: grid;
+  gap: 6px;
+}
+
+.mag-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 3px solid #103630;
+  box-shadow: 0 3px 0 #103630;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(19px, 5vw, 26px);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mag-cell.is-given {
+  background: #cbd5e1;
+  color: #0f172a;
+  cursor: default;
+}
+
+.mag-cell.is-selected {
+  background: #fef08a;
+  box-shadow: inset 0 0 0 3px #0284c7, 0 3px 0 #103630;
+}
+
+.mag-sum {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.08);
+  border: 2px dashed rgba(15, 23, 42, 0.25);
+  color: #334155;
+  display: grid;
+  place-items: center;
+  font-family: "Fredoka", "Source Sans 3", sans-serif;
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: 700;
+  text-align: center;
+  padding: 2px;
+}
+
+.mag-sum.is-ok {
+  background: #bbf7d0;
+  border: 2px solid #15803d;
+  color: #14532d;
+}
+
+.mag-sum.is-over {
+  background: #fecdd3;
+  border: 2px solid #be123c;
+  color: #881337;
+}
+
+.mag-sum--diag {
+  font-size: clamp(9.5px, 2.3vw, 11.5px);
+  line-height: 1.15;
+}
+
+.mag-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mag-input {
+  width: 78px;
+  height: 40px;
+  border-radius: 12px;
+  border: 3px solid #103630;
+  background: #ffffff;
+  color: #0f172a;
+  text-align: center;
+  font-family: "Fredoka", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .arcade-shelf-grid--adult {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nerd-row {
+    gap: 3px;
+  }
+  .nerd-cell {
+    border-radius: 7px;
+    font-size: 15px;
+    border-width: 2px;
+  }
+  .nerd-key {
+    height: 38px;
+    font-size: 16px;
+  }
+}
+
+/* =========================================================
+   REHAF Turbo — Car Arcade Game
+   ========================================================= */
+.car-panel {
+  background: linear-gradient(165deg, #0b4a6f 0%, #0f766e 55%, #115e59 100%);
+}
+
+.car-pill {
+  background: #fb923c;
+  color: #103630;
+  border-color: #103630;
+}
+
+.arcade-game-tile__icon--orange {
+  background: #fb923c;
+  color: #103630;
+}
+
+.car-nitro-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.car-nitro-label {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.car-nitro-track {
+  flex: 1 1 auto;
+  height: 12px;
+  background: rgba(16, 54, 48, 0.55);
+  border: 2.5px solid #103630;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.car-nitro-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #5eead4);
+  transition: width 110ms linear;
+}
+
+.car-nitro-fill.is-ready {
+  background: linear-gradient(90deg, #fde047, #fb923c);
+  animation: nitroPulse 650ms ease-in-out infinite alternate;
+}
+
+.car-nitro-fill.is-active {
+  background: linear-gradient(90deg, #38bdf8, #fde047);
+}
+
+@keyframes nitroPulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.25); }
+}
+
+.car-canvas-wrap {
+  position: relative;
+  width: 100%;
+  margin-top: 8px;
+  aspect-ratio: 800 / 460;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #103630;
+  box-shadow: 0 5px 0 #103630;
+  background: #334155;
+}
+
+#carCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#carOverlay[hidden] {
+  display: none !important;
+}
+
+.arcade-touch-btn--nitro {
+  min-width: 112px;
+  background: #94a3b8;
+  color: #103630;
+  font-family: "Fredoka", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.arcade-touch-btn--nitro.is-ready {
+  background: linear-gradient(180deg, #fde047 0%, #fb923c 100%);
+  animation: nitroPulse 650ms ease-in-out infinite alternate;
+}
+
+.arcade-touch-btn--nitro.is-active {
+  background: #38bdf8;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .car-canvas-wrap:has(#carOverlay:not([hidden])) {
+    aspect-ratio: auto;
+    min-height: 225px;
+  }
+  .car-canvas-wrap:has(#carOverlay:not([hidden])) #carCanvas {
+    position: absolute;
+    inset: 0;
+  }
+  .car-canvas-wrap:has(#carOverlay:not([hidden])) .arcade-overlay {
+    position: relative;
+    min-height: 225px;
+  }
+  .arcade-touch-btn--nitro {
+    min-width: 96px;
+    font-size: 14px;
   }
 }

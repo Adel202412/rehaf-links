@@ -14,6 +14,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Source+Sans+3:wght@400;600;700;800;900&family=Zain:wght@400;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/main.css" />
   <script defer src="/src/js/games.js"></script>
+  <script defer src="/src/js/mathgames.js"></script>
+  <script defer src="/src/js/adultgames.js"></script>
+  <script defer src="/src/js/carrace.js"></script>
 </head>
 <body class="arcade-body min-h-screen antialiased">
 
@@ -47,8 +50,10 @@
 
   <main class="mx-auto max-w-3xl px-3 sm:px-4 py-4 flex flex-col gap-4">
 
+    <div id="arcadeStageAnchor" aria-hidden="true"></div>
+
     <!-- Playable Spotlight: REHAF Run (Full Cartoon Platformer starring Cartoon R!) -->
-    <section class="arcade-stage-card" aria-labelledby="runnerTitle">
+    <section class="arcade-stage-card" data-game-panel="run" aria-labelledby="runnerTitle">
       <div class="arcade-stage-top">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -134,46 +139,614 @@
       </div>
     </section>
 
-    <!-- Games Library Shelf -->
+    <!-- Game 2: Speed Math Dash -->
+    <section class="arcade-stage-card mg-panel" data-game-panel="speed" aria-labelledby="speedTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill">60s</span>
+            <h1 id="speedTitle" class="arcade-title">Speed Math Dash</h1>
+          </div>
+          <p id="speedSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Answer fast for 60s! Build streaks for bonus points &amp; time.</p>
+        </div>
+
+        <div class="arcade-hud" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="speedScoreLbl">SCORE</span>
+            <strong id="speedScore">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="speedStreakLbl">STREAK</span>
+            <strong id="speedStreak">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="speedTimeLbl">TIME</span>
+            <strong id="speedTime">60s</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="speedBestLbl">BEST</span>
+            <strong id="speedBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="speedLevels" class="mg-level-tabs" role="tablist" aria-label="Difficulty">
+        <button type="button" class="mg-tab-btn is-active" data-diff="easy">Easy</button>
+        <button type="button" class="mg-tab-btn" data-diff="medium">Medium</button>
+        <button type="button" class="mg-tab-btn" data-diff="hard">Hard</button>
+      </div>
+
+      <div id="speedStartWrap" class="mg-start-card">
+        <div class="arcade-overlay-r" aria-hidden="true">
+          <svg viewBox="0 0 80 80" class="cartoon-r-hero-svg">
+            <path d="M22 20 Q40 4 58 20 Z" fill="#fbbf24" stroke="#103630" stroke-width="4.5" stroke-linejoin="round"/>
+            <rect x="18" y="17" width="44" height="7" rx="3.5" fill="#f59e0b" stroke="#103630" stroke-width="4"/>
+            <text x="40" y="64" text-anchor="middle" font-family="Fredoka, 'Source Sans 3', sans-serif" font-weight="700" font-size="56" fill="#14b8a6" stroke="#103630" stroke-width="9" paint-order="stroke fill">R</text>
+            <ellipse cx="33" cy="37" rx="4.6" ry="5.4" fill="#ffffff" stroke="#103630" stroke-width="2.6"/>
+            <ellipse cx="47" cy="37" rx="4.6" ry="5.4" fill="#ffffff" stroke="#103630" stroke-width="2.6"/>
+            <circle cx="34.2" cy="37.5" r="2.5" fill="#103630"/>
+            <circle cx="48.2" cy="37.5" r="2.5" fill="#103630"/>
+            <path d="M35 45 Q40 50 45 45" stroke="#103630" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            <rect x="20" y="64" width="16" height="9" rx="4.5" fill="#f97316" stroke="#103630" stroke-width="3.5"/>
+            <rect x="44" y="64" width="16" height="9" rx="4.5" fill="#f97316" stroke="#103630" stroke-width="3.5"/>
+          </svg>
+        </div>
+        <h2 id="speedStartTitle" class="mg-start-title">Speed Math Dash</h2>
+        <button id="speedStartBtn" type="button" class="arcade-primary-btn">Start!</button>
+      </div>
+
+      <div id="speedPlayWrap" class="mg-play-card" hidden>
+        <div class="speed-header-row">
+          <span id="speedRBadge" class="speed-r-badge" aria-hidden="true">R</span>
+          <div id="speedQuestion" class="speed-question" dir="ltr">7 + 5 = ?</div>
+        </div>
+        <p id="speedFeedback" class="mg-feedback" aria-live="polite"></p>
+        <div id="speedOptions" class="speed-options" dir="ltr"></div>
+      </div>
+    </section>
+
+    <!-- Game 3: 2048 Slide -->
+    <section class="arcade-stage-card mg-panel" data-game-panel="slide" aria-labelledby="g2048Title" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill">4×4</span>
+            <h1 id="g2048Title" class="arcade-title">2048 Slide</h1>
+          </div>
+          <p id="g2048Sub" class="text-xs sm:text-sm opacity-90 mt-0.5">Swipe or use arrows to merge matching numbers into 2048!</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-2" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="g2048ScoreLbl">SCORE</span>
+            <strong id="g2048Score">0</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="g2048BestLbl">BEST</span>
+            <strong id="g2048Best">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="mg-toolbar">
+        <button id="g2048UndoBtn" type="button" class="mg-btn">Undo</button>
+        <button id="g2048NewBtn" type="button" class="mg-btn mg-btn--yellow">New</button>
+      </div>
+
+      <div class="g2048-wrap" dir="ltr">
+        <div id="g2048Board" class="g2048-board" aria-label="2048 game board"></div>
+        <div id="g2048Overlay" class="g2048-overlay" hidden>
+          <div class="g2048-overlay-box">
+            <h2 id="g2048OvTitle" class="mg-start-title">You hit 2048!</h2>
+            <button id="g2048OvBtn" type="button" class="arcade-primary-btn">Keep Going</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="g2048Pad" class="g2048-pad" dir="ltr" aria-label="Slide controls">
+        <button type="button" class="mg-pad-btn g2048-pad-up" data-dir="up" aria-label="Slide up">▲</button>
+        <button type="button" class="mg-pad-btn g2048-pad-left" data-dir="left" aria-label="Slide left">◀</button>
+        <button type="button" class="mg-pad-btn g2048-pad-down" data-dir="down" aria-label="Slide down">▼</button>
+        <button type="button" class="mg-pad-btn g2048-pad-right" data-dir="right" aria-label="Slide right">▶</button>
+      </div>
+    </section>
+
+    <!-- Game 4: Make the Target -->
+    <section class="arcade-stage-card mg-panel" data-game-panel="target" aria-labelledby="targetTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill">±×÷</span>
+            <h1 id="targetTitle" class="arcade-title">Make the Target</h1>
+          </div>
+          <p id="targetSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Tap a number, pick an operator, tap another number to match the target!</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-2" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="targetStreakLbl">STREAK</span>
+            <strong id="targetStreak">0</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="targetBestLbl">BEST</span>
+            <strong id="targetBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="target-stage" dir="ltr">
+        <div class="target-goal-pill">
+          <span id="targetGoalLbl">TARGET</span>
+          <strong id="targetGoalVal">24</strong>
+        </div>
+
+        <div id="targetTiles" class="target-tiles"></div>
+
+        <div id="targetOps" class="target-ops" aria-label="Operators">
+          <button type="button" class="target-op-btn" data-op="+">+</button>
+          <button type="button" class="target-op-btn" data-op="−">−</button>
+          <button type="button" class="target-op-btn" data-op="×">×</button>
+          <button type="button" class="target-op-btn" data-op="÷">÷</button>
+        </div>
+
+        <p id="targetMsg" class="mg-feedback" aria-live="polite">Tap 2 numbers with an operator</p>
+
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="targetUndoBtn" type="button" class="mg-btn">Undo</button>
+          <button id="targetResetBtn" type="button" class="mg-btn">Reset</button>
+          <button id="targetHintBtn" type="button" class="mg-btn">Hint</button>
+          <button id="targetNextBtn" type="button" class="mg-btn mg-btn--yellow">New</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game 5: Cross-Sums (Mini Kakuro) -->
+    <section class="arcade-stage-card mg-panel" data-game-panel="kakuro" aria-labelledby="kakuroTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill">SUM</span>
+            <h1 id="kakuroTitle" class="arcade-title">Cross-Sums</h1>
+          </div>
+          <p id="kakuroSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Fill empty cells with 1–9 (no repeats in a run) so each clue adds up!</p>
+        </div>
+        <span id="kakuroPuzLabel" class="arcade-shelf-badge">Puzzle 1/6</span>
+      </div>
+
+      <div id="kakuroSelector" class="kakuro-selector" dir="ltr" aria-label="Select puzzle"></div>
+
+      <div class="kakuro-stage" dir="ltr">
+        <div id="kakuroBoard" class="kakuro-board" aria-label="Cross-Sums board"></div>
+        <p id="kakuroMsg" class="mg-feedback" aria-live="polite"></p>
+
+        <div id="kakuroPad" class="kakuro-pad" aria-label="Number pad">
+          <button type="button" class="kakuro-key" data-knum="1">1</button>
+          <button type="button" class="kakuro-key" data-knum="2">2</button>
+          <button type="button" class="kakuro-key" data-knum="3">3</button>
+          <button type="button" class="kakuro-key" data-knum="4">4</button>
+          <button type="button" class="kakuro-key" data-knum="5">5</button>
+          <button type="button" class="kakuro-key" data-knum="6">6</button>
+          <button type="button" class="kakuro-key" data-knum="7">7</button>
+          <button type="button" class="kakuro-key" data-knum="8">8</button>
+          <button type="button" class="kakuro-key" data-knum="9">9</button>
+          <button type="button" class="kakuro-key kakuro-key--erase" data-knum="0" aria-label="Erase">⌫</button>
+        </div>
+
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="kakuroCheckBtn" type="button" class="mg-btn mg-btn--yellow">Check</button>
+          <button id="kakuroHintBtn" type="button" class="mg-btn">Hint</button>
+          <button id="kakuroClearBtn" type="button" class="mg-btn">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game 6: Math Gate Runner -->
+    <section class="arcade-stage-card mg-panel" data-game-panel="gate" aria-labelledby="gateTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill">RUN</span>
+            <h1 id="gateTitle" class="arcade-title">Math Gate Runner</h1>
+          </div>
+          <p id="gateSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Tap / Space to switch lanes and jump Cartoon R through the right answer!</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-3" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="gateScoreLbl">SCORE</span>
+            <strong id="gateScore">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="gateLivesLbl">LIVES</span>
+            <strong id="gateLives">♥♥♥</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="gateBestLbl">BEST</span>
+            <strong id="gateBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="gate-canvas-wrap" dir="ltr">
+        <canvas id="gateCanvas" width="800" height="380" aria-label="Math Gate Runner game"></canvas>
+        <div id="gateOverlay" class="arcade-overlay">
+          <div class="arcade-overlay-card">
+            <h2 id="gateOvTitle" class="arcade-overlay-title">Math Gate Runner</h2>
+            <button id="gateStartBtn" type="button" class="arcade-primary-btn">Run!</button>
+          </div>
+        </div>
+      </div>
+      <p id="gateHint" class="mg-hint">Tap canvas / Up &amp; Down / Space to switch lanes</p>
+    </section>
+
+    <!-- Adult Game 1: KenKen (Calcudoku) -->
+    <section class="arcade-stage-card mg-panel adult-panel" data-game-panel="kenken" aria-labelledby="kenTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill adult-pill">PRO</span>
+            <h1 id="kenTitle" class="arcade-title">KenKen</h1>
+          </div>
+          <p id="kenSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Fill each row &amp; column with 1–N (no repeats). Every bold cage must hit its target!</p>
+        </div>
+        <span id="kenPuzLabel" class="arcade-shelf-badge">4×4 · Puzzle 1/6</span>
+      </div>
+
+      <div id="kenSelector" class="kakuro-selector" dir="ltr" aria-label="Select KenKen puzzle"></div>
+
+      <div class="kakuro-stage" dir="ltr">
+        <div id="kenBoard" class="ken-board" aria-label="KenKen board"></div>
+        <p id="kenMsg" class="mg-feedback" aria-live="polite"></p>
+        <div id="kenPad" class="ken-pad" aria-label="Number pad"></div>
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="kenCheckBtn" type="button" class="mg-btn mg-btn--yellow">Check</button>
+          <button id="kenHintBtn" type="button" class="mg-btn">Hint</button>
+          <button id="kenClearBtn" type="button" class="mg-btn">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adult Game 2: Nerdle (Equation Lab) -->
+    <section class="arcade-stage-card mg-panel adult-panel" data-game-panel="nerdle" aria-labelledby="nerdTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill adult-pill">PRO</span>
+            <h1 id="nerdTitle" class="arcade-title">Nerdle — Equation Lab</h1>
+          </div>
+          <p id="nerdSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Guess the hidden 8-character equation in 6 tries. Standard × ÷ precedence applies.</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-3" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="nerdTriesLbl">TRIES</span>
+            <strong id="nerdTries">0/6</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="nerdStreakLbl">STREAK</span>
+            <strong id="nerdStreak">0</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="nerdWinsLbl">WINS</span>
+            <strong id="nerdWins">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="kakuro-stage" dir="ltr">
+        <div id="nerdGrid" class="nerd-grid" aria-label="Nerdle guess grid"></div>
+        <p id="nerdMsg" class="mg-feedback" aria-live="polite"></p>
+        <div id="nerdKeys" class="nerd-keys" aria-label="Equation keypad">
+          <button type="button" class="nerd-key" data-nk="1">1</button>
+          <button type="button" class="nerd-key" data-nk="2">2</button>
+          <button type="button" class="nerd-key" data-nk="3">3</button>
+          <button type="button" class="nerd-key" data-nk="4">4</button>
+          <button type="button" class="nerd-key" data-nk="5">5</button>
+          <button type="button" class="nerd-key" data-nk="6">6</button>
+          <button type="button" class="nerd-key" data-nk="7">7</button>
+          <button type="button" class="nerd-key" data-nk="8">8</button>
+          <button type="button" class="nerd-key" data-nk="9">9</button>
+          <button type="button" class="nerd-key" data-nk="0">0</button>
+          <button type="button" class="nerd-key nerd-key--op" data-nk="+">+</button>
+          <button type="button" class="nerd-key nerd-key--op" data-nk="-">−</button>
+          <button type="button" class="nerd-key nerd-key--op" data-nk="*">×</button>
+          <button type="button" class="nerd-key nerd-key--op" data-nk="/">÷</button>
+          <button type="button" class="nerd-key nerd-key--op" data-nk="=">=</button>
+          <button type="button" class="nerd-key nerd-key--wide nerd-key--enter" data-nk="ENTER">ENTER</button>
+          <button type="button" class="nerd-key nerd-key--wide nerd-key--del" data-nk="DEL" aria-label="Delete">⌫</button>
+        </div>
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="nerdNewBtn" type="button" class="mg-btn mg-btn--yellow">New</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adult Game 3: Number Sequences (IQ Lab) -->
+    <section class="arcade-stage-card mg-panel adult-panel" data-game-panel="seq" aria-labelledby="seqTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill adult-pill">IQ</span>
+            <h1 id="seqTitle" class="arcade-title">Number Sequences</h1>
+          </div>
+          <p id="seqSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Spot the mathematical rule behind each sequence — explanations revealed after every answer.</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-2" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="seqStreakLbl">STREAK</span>
+            <strong id="seqStreak">0</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="seqBestLbl">BEST</span>
+            <strong id="seqBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="seqLevels" class="mg-level-tabs" role="tablist" aria-label="Sequence difficulty">
+        <button type="button" class="mg-tab-btn is-active" data-tier="warm">Warm-Up</button>
+        <button type="button" class="mg-tab-btn" data-tier="sharp">Sharp</button>
+        <button type="button" class="mg-tab-btn" data-tier="genius">Genius</button>
+      </div>
+
+      <div class="mg-play-card">
+        <div id="seqTerms" class="seq-terms" dir="ltr"></div>
+        <p id="seqMsg" class="mg-feedback" aria-live="polite"></p>
+        <div id="seqOptions" class="speed-options" dir="ltr"></div>
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="seqNextBtn" type="button" class="mg-btn mg-btn--yellow">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adult Game 4: Magic Square -->
+    <section class="arcade-stage-card mg-panel adult-panel" data-game-panel="magic" aria-labelledby="magTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill adult-pill">Σ</span>
+            <h1 id="magTitle" class="arcade-title">Magic Square</h1>
+          </div>
+          <p id="magSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Fill the missing numbers so every row, column &amp; main diagonal equals the target sum.</p>
+        </div>
+
+        <div class="arcade-hud mg-hud-2" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="magTargetLbl">MAGIC SUM</span>
+            <strong id="magTargetVal">15</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="magWinsLbl">WINS</span>
+            <strong id="magWins">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="magSizes" class="mg-level-tabs" role="tablist" aria-label="Square size">
+        <button type="button" class="mg-tab-btn is-active" data-msize="3">3×3</button>
+        <button type="button" class="mg-tab-btn" data-msize="4">4×4</button>
+      </div>
+
+      <div class="kakuro-stage" dir="ltr">
+        <div id="magBoard" class="mag-board" aria-label="Magic Square board"></div>
+        <p id="magMsg" class="mg-feedback" aria-live="polite"></p>
+        <div class="mag-input-row">
+          <span id="magRangeLbl" class="arcade-shelf-badge">1–9</span>
+          <input id="magNumInput" type="number" inputmode="numeric" class="mag-input" placeholder="#" aria-label="Enter number" />
+          <button id="magSetBtn" type="button" class="mg-btn mg-btn--yellow">Set</button>
+          <button id="magEraseBtn" type="button" class="mg-btn" aria-label="Erase">⌫</button>
+        </div>
+        <div class="mg-toolbar mg-toolbar--center">
+          <button id="magCheckBtn" type="button" class="mg-btn mg-btn--yellow">Check</button>
+          <button id="magHintBtn" type="button" class="mg-btn">Hint</button>
+          <button id="magNewBtn" type="button" class="mg-btn">New</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adult Brain Lab Shelf (4 Serious Math Puzzles!) -->
+    <section class="arcade-shelf-card adult-shelf-card" aria-labelledby="adultShelfTitle">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="adultShelfTitle" class="text-lg font-black">Adult Brain Lab</h2>
+        <span id="adultShelfBadge" class="arcade-shelf-badge adult-shelf-badge">4 Pro Puzzles</span>
+      </div>
+
+      <div class="arcade-shelf-grid arcade-shelf-grid--adult">
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="kenken" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--slate" aria-hidden="true">
+            <span class="arcade-tile-glyph">÷×</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileKenTitle" class="arcade-game-tile__title">KenKen</span>
+            <span id="tileKenDesc" class="arcade-game-tile__desc">4×4 &amp; 5×5 arithmetic cages</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="nerdle" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--emerald" aria-hidden="true">
+            <span class="arcade-tile-glyph arcade-tile-glyph--sm">a+b=</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileNerdTitle" class="arcade-game-tile__title">Nerdle</span>
+            <span id="tileNerdDesc" class="arcade-game-tile__desc">Guess the hidden equation</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="seq" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--violet" aria-hidden="true">
+            <span class="arcade-tile-glyph">…</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileSeqTitle" class="arcade-game-tile__title">Sequences</span>
+            <span id="tileSeqDesc" class="arcade-game-tile__desc">IQ pattern recognition</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="magic" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--gold" aria-hidden="true">
+            <span class="arcade-tile-glyph">Σ</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileMagTitle" class="arcade-game-tile__title">Magic Square</span>
+            <span id="tileMagDesc" class="arcade-game-tile__desc">Balance every row &amp; diagonal</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Car Arcade Game: REHAF Turbo -->
+    <section class="arcade-stage-card car-panel" data-game-panel="car" aria-labelledby="carTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill car-pill" id="carPill">DRIVE</span>
+            <h1 id="carTitle" class="arcade-title">REHAF Turbo</h1>
+          </div>
+          <p id="carSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Weave traffic, snag coins, trigger Nitro &amp; dodge road cones!</p>
+        </div>
+
+        <div class="arcade-hud" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="carScoreLbl">SCORE</span>
+            <strong id="carScore">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="carSpeedLbl">KM/H</span>
+            <strong id="carSpeed">90</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="carLivesLbl">LIVES</span>
+            <strong id="carLives">♥♥♥</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="carBestLbl">BEST</span>
+            <strong id="carBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="car-nitro-bar" dir="ltr" aria-label="Nitro boost meter">
+        <span class="car-nitro-label">⚡</span>
+        <div class="car-nitro-track">
+          <div id="carNitroFill" class="car-nitro-fill" style="width: 60%"></div>
+        </div>
+      </div>
+
+      <div class="car-canvas-wrap" dir="ltr">
+        <canvas id="carCanvas" width="800" height="460" aria-label="REHAF Turbo highway racing game"></canvas>
+
+        <div id="carOverlay" class="arcade-overlay">
+          <div class="arcade-overlay-card">
+            <h2 id="carOvTitle" class="arcade-overlay-title">REHAF Turbo</h2>
+            <p id="carOvDesc" class="arcade-overlay-desc">Switch lanes to dodge traffic, catch near-misses for bonus points &amp; blast through with Nitro!</p>
+            <div class="arcade-overlay-actions">
+              <button id="carOvBtn" type="button" class="arcade-primary-btn">Start Race</button>
+            </div>
+            <p id="carHint" class="arcade-overlay-hint">Desktop: Arrows / A &amp; D · Space for Nitro · Mobile: Buttons below or tap road</p>
+          </div>
+        </div>
+
+        <button id="carPauseBtn" type="button" class="arcade-pause-btn" aria-label="Pause race" hidden>❚❚</button>
+      </div>
+
+      <div class="arcade-touch-bar" dir="ltr" aria-label="Car controls">
+        <div class="arcade-touch-dpad">
+          <button id="carTouchLeft" type="button" class="arcade-touch-btn" aria-label="Steer left">◀</button>
+          <button id="carTouchRight" type="button" class="arcade-touch-btn" aria-label="Steer right">▶</button>
+        </div>
+        <button id="carTouchNitro" type="button" class="arcade-touch-btn arcade-touch-btn--nitro" aria-label="Activate Nitro">NITRO</button>
+      </div>
+    </section>
+
+    <!-- Games Library Shelf (Classic Arcade) -->
     <section class="arcade-shelf-card" aria-labelledby="shelfTitle">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 id="shelfTitle" class="text-lg font-black">More in the Arcade</h2>
+        <h2 id="shelfTitle" class="text-lg font-black">Choose a Game</h2>
         <span id="shelfBadge" class="arcade-shelf-badge">Secret Hub</span>
       </div>
 
       <div class="arcade-shelf-grid">
-        <a href="/#sudokuSection" class="arcade-game-tile arcade-game-tile--active">
+        <button type="button" class="arcade-game-tile arcade-game-tile--active is-selected" data-game="run" aria-pressed="true">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--teal" aria-hidden="true">
+            <span class="arcade-tile-glyph">R</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileRunTitle" class="arcade-game-tile__title">REHAF Run</span>
+            <span id="tileRunDesc" class="arcade-game-tile__desc">3-level cartoon jump</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="car" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--orange" aria-hidden="true">
+            <span class="arcade-tile-glyph">🏎</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileCarTitle" class="arcade-game-tile__title">REHAF Turbo</span>
+            <span id="tileCarDesc" class="arcade-game-tile__desc">Highway dodge racer</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="speed" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--amber" aria-hidden="true">
+            <span class="arcade-tile-glyph">⚡</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileSpeedTitle" class="arcade-game-tile__title">Speed Math</span>
+            <span id="tileSpeedDesc" class="arcade-game-tile__desc">60s mental math dash</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="slide" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--coral" aria-hidden="true">
+            <span class="arcade-tile-glyph arcade-tile-glyph--sm">2048</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tile2048Title" class="arcade-game-tile__title">2048 Slide</span>
+            <span id="tile2048Desc" class="arcade-game-tile__desc">Merge to 2048</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="target" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--sky" aria-hidden="true">
+            <span class="arcade-tile-glyph">🎯</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileTargetTitle" class="arcade-game-tile__title">Make Target</span>
+            <span id="tileTargetDesc" class="arcade-game-tile__desc">Combine with + − × ÷</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="kakuro" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--indigo" aria-hidden="true">
+            <span class="arcade-tile-glyph">⊞</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileKakuroTitle" class="arcade-game-tile__title">Cross-Sums</span>
+            <span id="tileKakuroDesc" class="arcade-game-tile__desc">Mini Kakuro sums</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="gate" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--lime" aria-hidden="true">
+            <span class="arcade-tile-glyph">±</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileGateTitle" class="arcade-game-tile__title">Math Gates</span>
+            <span id="tileGateDesc" class="arcade-game-tile__desc">Endless R runner</span>
+          </span>
+        </button>
+
+        <a href="/#sudokuSection" class="arcade-game-tile arcade-game-tile--active arcade-game-tile--link">
           <span class="arcade-game-tile__icon arcade-game-tile__icon--teal" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
           </span>
           <span class="arcade-game-tile__body">
             <span id="tileSudokuTitle" class="arcade-game-tile__title">Sudoku Break</span>
-            <span id="tileSudokuDesc" class="arcade-game-tile__desc">Easy · Medium · Difficult</span>
+            <span id="tileSudokuDesc" class="arcade-game-tile__desc">Easy · Medium · Hard</span>
           </span>
           <span id="tileSudokuAction" class="arcade-game-tile__tag">Play</span>
         </a>
-
-        <div class="arcade-game-tile arcade-game-tile--soon" aria-disabled="true">
-          <span class="arcade-game-tile__icon arcade-game-tile__icon--amber" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 18h16M6 18V8l6-4 6 4v10M10 18v-5h4v5"/></svg>
-          </span>
-          <span class="arcade-game-tile__body">
-            <span id="tileSoon1Title" class="arcade-game-tile__title">Tower Stacker</span>
-            <span id="tileSoon1Desc" class="arcade-game-tile__desc">Drop floors neatly</span>
-          </span>
-          <span class="arcade-game-tile__tag arcade-game-tile__tag--soon" id="tileSoon1Tag">Soon</span>
-        </div>
-
-        <div class="arcade-game-tile arcade-game-tile--soon" aria-disabled="true">
-          <span class="arcade-game-tile__icon arcade-game-tile__icon--indigo" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
-          </span>
-          <span class="arcade-game-tile__body">
-            <span id="tileSoon2Title" class="arcade-game-tile__title">R Memory Match</span>
-            <span id="tileSoon2Desc" class="arcade-game-tile__desc">Match the cartoon pairs</span>
-          </span>
-          <span class="arcade-game-tile__tag arcade-game-tile__tag--soon" id="tileSoon2Tag">Soon</span>
-        </div>
       </div>
     </section>
 

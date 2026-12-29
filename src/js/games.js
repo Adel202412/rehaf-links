@@ -1601,7 +1601,23 @@
     bindHoldButton(document.getElementById("touchRight"), () => { ensureAudio(); keys.right = true; }, () => { keys.right = false; });
     bindHoldButton(document.getElementById("touchJump"), triggerJump, () => { keys.jump = false; });
 
+    const isRunVisible = () => {
+      const p = document.querySelector('[data-game-panel="run"]');
+      return !p || !p.hidden;
+    };
+
+    window.rehafRunPause = () => {
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      if (mode === "playing") {
+        mode = "paused";
+        showOverlay();
+      }
+    };
+
     document.addEventListener("keydown", (e) => {
+      if (!isRunVisible()) return;
       if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key)) e.preventDefault();
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
@@ -1614,6 +1630,7 @@
       }
     });
     document.addEventListener("keyup", (e) => {
+      if (!isRunVisible()) return;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
       if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.jump = false;
