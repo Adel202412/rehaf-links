@@ -17,6 +17,8 @@
   <script defer src="/src/js/mathgames.js"></script>
   <script defer src="/src/js/adultgames.js"></script>
   <script defer src="/src/js/carrace.js"></script>
+  <script defer src="/src/js/circlerope.js"></script>
+  <script defer src="/src/js/duckhunt.js"></script>
 </head>
 <body class="arcade-body min-h-screen antialiased">
 
@@ -659,6 +661,128 @@
       </div>
     </section>
 
+    <!-- Classic Circus Game: REHAF Circus (Tightrope & Fire Rings) -->
+    <section class="arcade-stage-card rope-panel" data-game-panel="rope" aria-labelledby="ropeTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill rope-pill" id="ropePill">CIRCUS</span>
+            <h1 id="ropeTitle" class="arcade-title">REHAF Circus</h1>
+          </div>
+          <p id="ropeSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Walk the tightrope &amp; leap through flaming hoops, monkeys, balls &amp; fire rings!</p>
+        </div>
+
+        <div class="arcade-hud" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="ropeScoreLbl">SCORE</span>
+            <strong id="ropeScore">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="ropeJumpsLbl">STAGE</span>
+            <strong id="ropeJumps">1/2</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="ropeLivesLbl">LIVES</span>
+            <strong id="ropeLives">♥♥♥</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="ropeBestLbl">BEST</span>
+            <strong id="ropeBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="circusTabs" class="mg-level-tabs circus-tabs" role="tablist" aria-label="Circus act">
+        <button id="circusTabRope" type="button" class="mg-tab-btn is-active" data-cstage="0">Tightrope</button>
+        <button id="circusTabRings" type="button" class="mg-tab-btn" data-cstage="1">Fire Rings</button>
+      </div>
+
+      <div class="circus-prog-bar" dir="ltr" aria-label="Stage progress">
+        <div class="car-nitro-track">
+          <div id="circusProgFill" class="circus-prog-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="rope-canvas-wrap" dir="ltr">
+        <canvas id="ropeCanvas" width="800" height="460" aria-label="REHAF Circus tightrope and fire rings game"></canvas>
+
+        <div id="ropeOverlay" class="arcade-overlay">
+          <div class="arcade-overlay-card">
+            <h2 id="ropeOvTitle" class="arcade-overlay-title">REHAF Circus</h2>
+            <p id="ropeOvDesc" class="arcade-overlay-desc">Walk the tightrope past monkeys &amp; balls, then leap straight through flaming hoops and fire rings!</p>
+            <div class="arcade-overlay-actions">
+              <button id="ropeOvBtn" type="button" class="arcade-primary-btn">Show Time!</button>
+            </div>
+            <p id="ropeHint" class="arcade-overlay-hint">Desktop: Arrows / A-D to walk · Space / Up to jump · Mobile: Buttons below</p>
+          </div>
+        </div>
+
+        <button id="ropePauseBtn" type="button" class="arcade-pause-btn" aria-label="Pause circus game" hidden>❚❚</button>
+      </div>
+
+      <div class="arcade-touch-bar" dir="ltr">
+        <div class="arcade-touch-dpad">
+          <button id="circusLeft" type="button" class="arcade-touch-btn" aria-label="Walk left">◀</button>
+          <button id="circusRight" type="button" class="arcade-touch-btn" aria-label="Walk right">▶</button>
+        </div>
+        <button id="ropeJumpBtn" type="button" class="arcade-touch-btn arcade-touch-btn--jump" aria-label="Jump">JUMP</button>
+      </div>
+    </section>
+
+    <!-- Classic Duck Hunter Game: REHAF Hunt -->
+    <section class="arcade-stage-card hunt-panel" data-game-panel="hunt" aria-labelledby="huntTitle" hidden>
+      <div class="arcade-stage-top">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="arcade-live-pill hunt-pill" id="huntPill">HUNT</span>
+            <h1 id="huntTitle" class="arcade-title">REHAF Hunt</h1>
+          </div>
+          <p id="huntSub" class="text-xs sm:text-sm opacity-90 mt-0.5">Aim, blast the flying ducks &amp; try not to let the dog laugh at you!</p>
+        </div>
+
+        <div class="arcade-hud" dir="ltr">
+          <div class="arcade-hud-item">
+            <span id="huntScoreLbl">SCORE</span>
+            <strong id="huntScore">0</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="huntRoundLbl">ROUND</span>
+            <strong id="huntRound">1</strong>
+          </div>
+          <div class="arcade-hud-item">
+            <span id="huntShotsLbl">SHOTS</span>
+            <strong id="huntShots">●●●</strong>
+          </div>
+          <div class="arcade-hud-item arcade-hud-item--best">
+            <span id="huntBestLbl">BEST</span>
+            <strong id="huntBest">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="huntTabs" class="mg-level-tabs hunt-tabs" role="tablist" aria-label="Duck Hunt mode">
+        <button id="huntTabOne" type="button" class="mg-tab-btn is-active" data-hmode="1">1 Duck</button>
+        <button id="huntTabTwo" type="button" class="mg-tab-btn" data-hmode="2">2 Ducks</button>
+      </div>
+
+      <div class="hunt-canvas-wrap" dir="ltr">
+        <canvas id="huntCanvas" width="800" height="460" aria-label="REHAF Hunt classic duck shooter game with laughing dog"></canvas>
+
+        <div id="huntOverlay" class="arcade-overlay">
+          <div class="arcade-overlay-card">
+            <h2 id="huntOvTitle" class="arcade-overlay-title">REHAF Hunt</h2>
+            <p id="huntOvDesc" class="arcade-overlay-desc">Tap or click the ducks before they fly away! Miss and you'll hear the famous laughing dog!</p>
+            <div class="arcade-overlay-actions">
+              <button id="huntOvBtn" type="button" class="arcade-primary-btn">Pull!</button>
+            </div>
+            <p id="huntHint" class="arcade-overlay-hint">Desktop: Move mouse to aim &amp; click · Mobile: Tap ducks directly!</p>
+          </div>
+        </div>
+
+        <button id="huntPauseBtn" type="button" class="arcade-pause-btn" aria-label="Pause hunt game" hidden>❚❚</button>
+      </div>
+    </section>
+
     <!-- Games Library Shelf (Classic Arcade) -->
     <section class="arcade-shelf-card" aria-labelledby="shelfTitle">
       <div class="flex items-center justify-between gap-2 mb-3">
@@ -684,6 +808,26 @@
           <span class="arcade-game-tile__body">
             <span id="tileCarTitle" class="arcade-game-tile__title">REHAF Turbo</span>
             <span id="tileCarDesc" class="arcade-game-tile__desc">Highway dodge racer</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="rope" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--pink" aria-hidden="true">
+            <span class="arcade-tile-glyph">🎪</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileRopeTitle" class="arcade-game-tile__title">REHAF Circus</span>
+            <span id="tileRopeDesc" class="arcade-game-tile__desc">Tightrope &amp; fire ring jump</span>
+          </span>
+        </button>
+
+        <button type="button" class="arcade-game-tile arcade-game-tile--active" data-game="hunt" aria-pressed="false">
+          <span class="arcade-game-tile__icon arcade-game-tile__icon--green" aria-hidden="true">
+            <span class="arcade-tile-glyph">🦆</span>
+          </span>
+          <span class="arcade-game-tile__body">
+            <span id="tileHuntTitle" class="arcade-game-tile__title">REHAF Hunt</span>
+            <span id="tileHuntDesc" class="arcade-game-tile__desc">Duck hunter &amp; laughing dog</span>
           </span>
         </button>
 

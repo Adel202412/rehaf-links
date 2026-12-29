@@ -4769,3 +4769,163 @@ html[lang="ar"] .arcade-body {
     font-size: 14px;
   }
 }
+
+/* =========================================================
+   REHAF Circus — Classic Tightrope & Fire Rings Arcade
+   ========================================================= */
+.rope-panel {
+  background: linear-gradient(165deg, #881337 0%, #be123c 55%, #9a3412 100%);
+}
+
+.rope-pill {
+  background: #facc15;
+  color: #450a0a;
+  border-color: #450a0a;
+}
+
+.arcade-game-tile__icon--pink {
+  background: #fecdd3;
+  color: #9f1239;
+}
+
+.circus-tabs {
+  margin-top: 10px;
+}
+
+.circus-tabs .mg-tab-btn.is-active {
+  background: #facc15;
+  color: #450a0a;
+  border-color: #450a0a;
+}
+
+.circus-prog-bar {
+  margin-top: 8px;
+}
+
+.circus-prog-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fde047 0%, #fb923c 55%, #f43f5e 100%);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+  transition: width 120ms linear;
+}
+
+.rope-canvas-wrap {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  aspect-ratio: 800 / 460;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #450a0a;
+  box-shadow: 0 5px 0 #450a0a;
+  background: #1e1b4b;
+}
+
+#ropeCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#ropeOverlay[hidden] {
+  display: none !important;
+}
+
+.rope-panel .arcade-touch-btn {
+  border-color: #450a0a;
+  box-shadow: 0 4px 0 #450a0a;
+}
+
+.rope-panel .arcade-touch-btn--jump {
+  background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+  color: #450a0a;
+}
+
+@media (max-width: 640px) {
+  .rope-canvas-wrap:has(#ropeOverlay:not([hidden])) {
+    aspect-ratio: auto;
+    min-height: 225px;
+  }
+  .rope-canvas-wrap:has(#ropeOverlay:not([hidden])) #ropeCanvas {
+    position: absolute;
+    inset: 0;
+  }
+  .rope-canvas-wrap:has(#ropeOverlay:not([hidden])) .arcade-overlay {
+    position: relative;
+    min-height: 225px;
+  }
+}
+
+/* =========================================================
+   REHAF Hunt — Classic Duck Hunter & Laughing Dog
+   ========================================================= */
+.hunt-panel {
+  background: linear-gradient(165deg, #1d4ed8 0%, #0284c7 52%, #15803d 100%);
+}
+
+.hunt-pill {
+  background: #a3e635;
+  color: #14532d;
+  border-color: #14532d;
+}
+
+.arcade-game-tile__icon--green {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.hunt-tabs {
+  margin-top: 10px;
+}
+
+.hunt-tabs .mg-tab-btn.is-active {
+  background: #a3e635;
+  color: #14532d;
+  border-color: #14532d;
+}
+
+.hunt-canvas-wrap {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  aspect-ratio: 800 / 460;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #14532d;
+  box-shadow: 0 5px 0 #14532d;
+  background: #60a5fa;
+}
+
+#huntCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+
+.hunt-canvas-wrap:not(:has(#huntOverlay:not([hidden]))) #huntCanvas {
+  cursor: none;
+}
+
+#huntOverlay[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .hunt-canvas-wrap:has(#huntOverlay:not([hidden])) {
+    aspect-ratio: auto;
+    min-height: 225px;
+  }
+  .hunt-canvas-wrap:has(#huntOverlay:not([hidden])) #huntCanvas {
+    position: absolute;
+    inset: 0;
+  }
+  .hunt-canvas-wrap:has(#huntOverlay:not([hidden])) .arcade-overlay {
+    position: relative;
+    min-height: 225px;
+  }
+}
