@@ -594,6 +594,10 @@ app.get(['/store', '/supplies', '/supplies.html'], (req, res) => {
   sendWithOrigin('supplies.html', 'text/html; charset=utf-8', req, res);
 });
 
+app.get(['/games', '/games.html'], (req, res) => {
+  sendWithOrigin('games.html', 'text/html; charset=utf-8', req, res);
+});
+
 // Existing asset aliases
 app.get('/assets/Mascot.webp', (_req, res) => {
   res.sendFile(path.join(__dirname, 'assets', 'mascot.webp'));

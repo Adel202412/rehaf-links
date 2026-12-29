@@ -1228,14 +1228,14 @@ function render() {
 let activePmLesson = null;
 const PM_LESSON_KEYS = ["planning", "cost", "supervision", "quality"];
 const PM_BIZ_ICONS = {
-  // Restaurant (utensils)
-  planning: `<svg viewBox="0 0 24 24"><path d="M4 3v7a3 3 0 0 0 6 0V3"/><path d="M7 3v18"/><path d="M16 3v18"/><path d="M16 3c3 0 4 2.5 4 6s-1 5-4 5"/></svg>`,
-  // Carpentry & Interior Decor (set square / ruler)
-  cost: `<svg viewBox="0 0 24 24"><path d="M3 21 21 3v18H3Z"/><path d="M11 21v-3"/><path d="M15 21v-3"/><path d="M21 11h-3"/><path d="M21 15h-3"/><path d="M11 16h5v-5"/></svg>`,
-  // Car Wash (car + water droplets)
-  supervision: `<svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M12 2v3"/><path d="M8 3.5l1 2"/><path d="M16 3.5l-1 2"/></svg>`,
-  // Flower Shop (bloom)
-  quality: `<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="2.2"/><path d="M12 3a3 3 0 0 1 2.2 5"/><path d="M12 3a3 3 0 0 0-2.2 5"/><path d="M17.5 9a3 3 0 0 1-3.3 2.8"/><path d="M6.5 9a3 3 0 0 0 3.3 2.8"/><path d="M12 11.2V21"/><path d="M12 16c-2.5 0-4.5-1.2-5.5-3"/><path d="M12 17c2.5 0 4.5-1.2 5.5-3"/></svg>`
+  // Restaurant Opening
+  planning: `<img src="/assets/ASSE/mascots/integrations.webp" alt="" class="pm-lesson-mascot pm-lesson-mascot--planning" loading="lazy" />`,
+  // Carpentry & Interior Decor
+  cost: `<img src="/assets/ASSE/mascots/accounting.webp" alt="" class="pm-lesson-mascot" loading="lazy" />`,
+  // Car Wash Business
+  supervision: `<img src="/assets/ASSE/mascots/management.webp" alt="" class="pm-lesson-mascot pm-lesson-mascot--supervision" loading="lazy" />`,
+  // Flower Shop
+  quality: `<img src="/assets/ASSE/mascots/support.webp" alt="" class="pm-lesson-mascot" loading="lazy" />`
 };
 
 function renderPmLesson(key) {
@@ -1439,6 +1439,7 @@ document.addEventListener("DOMContentLoaded", () => {
       main.classList.add("lang-swap");
     }
     window.rehafFaqRender?.();
+    window.rehafSudokuRender?.();
   });
 
   // Submit handler (single handler for all modal types)
