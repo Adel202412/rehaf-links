@@ -11,7 +11,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', true);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 
 const PORT = 3000;
@@ -346,15 +353,12 @@ function getQuotaSnapshot(visitorId, ip) {
 }
 
 function isTrustedChatOrigin(req) {
-  if (String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest') {
-    return true;
-  }
-  const origin = req.headers.origin;
-  if (!origin) return false;
+  const reqHost = req.headers['x-forwarded-host']?.split(',')[0]?.trim() || req.get('host');
+  if (!reqHost) return false;
+  const candidate = req.headers.origin || req.headers.referer;
+  if (!candidate) return false;
   try {
-    const originHost = new URL(origin).host;
-    const reqHost = req.headers['x-forwarded-host']?.split(',')[0]?.trim() || req.get('host');
-    return Boolean(reqHost && originHost === reqHost);
+    return new URL(candidate).host === reqHost;
   } catch {
     return false;
   }
@@ -605,9 +609,37 @@ app.get('/assets/Mascot.webp', (_req, res) => {
 
 app.use('/rehaf-automation/assets', express.static(path.join(__dirname, 'assets', 'ASSE')));
 
+// Block direct public access to backend code, lockfiles, metadata, and hidden files
+const BLOCKED_STATIC_PATHS = new Set([
+  '/server.js',
+  '/package.json',
+  '/package-lock.json',
+  '/bun.lock',
+  '/bun.lockb',
+  '/metadata.json'
+]);
+app.use((req, res, next) => {
+  let cleanPath = '';
+  try {
+    cleanPath = decodeURIComponent(req.path || '');
+  } catch {
+    return res.status(400).type('text/plain').send('Bad request');
+  }
+  const lower = cleanPath.toLowerCase();
+  if (
+    BLOCKED_STATIC_PATHS.has(lower) ||
+    lower.startsWith('/node_modules/') ||
+    lower.split('/').some((seg) => seg.startsWith('.') && seg.length > 1)
+  ) {
+    return res.status(404).type('text/plain').send('Not found');
+  }
+  next();
+});
+
 // Serve static files from root directory
 app.use(express.static(__dirname, {
-  extensions: ['html']
+  extensions: ['html'],
+  dotfiles: 'deny'
 }));
 
 // Fallback to index.html for unmatched GET routes
