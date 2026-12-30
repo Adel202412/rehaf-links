@@ -1,0 +1,59 @@
+# Minimal Netlify configuration for the REHAF multi-page site.
+# NOTE: This project uses Express (server.js) for /api/* routes and dynamic /sitemap.xml.
+# These rules only map clean URLs to their matching static HTML/asset files when
+# published statically—there is intentionally NO wildcard SPA (/* -> /index.html)
+# catch-all so robots.txt, llms.txt, static HTML pages, and real 404s stay intact.
+
+[build]
+  publish = "."
+  command = "npm run build"
+
+[[redirects]]
+  from = "/store"
+  to = "/supplies.html"
+  status = 200
+
+[[redirects]]
+  from = "/store/"
+  to = "/supplies.html"
+  status = 200
+
+[[redirects]]
+  from = "/supplies"
+  to = "/supplies.html"
+  status = 200
+
+[[redirects]]
+  from = "/supplies/"
+  to = "/supplies.html"
+  status = 200
+
+[[redirects]]
+  from = "/setup-business"
+  to = "/Setup_business.html"
+  status = 200
+
+[[redirects]]
+  from = "/setup-business/"
+  to = "/Setup_business.html"
+  status = 200
+
+[[redirects]]
+  from = "/games"
+  to = "/games.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/"
+  to = "/games.html"
+  status = 200
+
+[[redirects]]
+  from = "/assets/Mascot.webp"
+  to = "/assets/mascot.webp"
+  status = 200
+
+[[redirects]]
+  from = "/rehaf-automation/assets/*"
+  to = "/assets/ASSE/:splat"
+  status = 200
