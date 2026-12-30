@@ -362,7 +362,7 @@ const CONFIG = {
         apply_job:   { label: "التقديم لوظيفة", badge: "سيرة PDF" },
         hire_req:    { label: "طلب توظيف", badge: "5د – 48س" },
         consult_req: { label: "استشارة أعمال", badge: "أبوظبي" },
-        supplies:    { label: "REHAF Store", badge: "تسوق بالدرهم" },
+        supplies:    { label: "متجر رهف", badge: "تسوق بالدرهم" },
         setup_guide: { label: "تأسيس شركة", badge: "دليل 2026" }
       },
       pm: {
@@ -1024,6 +1024,7 @@ function render() {
 
   $("#year").textContent = new Date().getFullYear();
   $("#welcomeText").textContent = t("welcome");
+  window.rehafRenderHeroDialogue?.();
 
   const consentHost = document.getElementById("consentText");
   if (consentHost) {
@@ -1128,7 +1129,7 @@ function render() {
   });
 
   if (primaryGrid.children.length) wrap.appendChild(primaryGrid);
-  if (secondaryGrid.children.length) wrap.appendChild(secondaryGrid);
+  /* REHAF Store & Company Setup now live inside the white hero (and footer) */
 
 
   // Project Management Services section (PMP Quick Lessons)
@@ -1373,6 +1374,128 @@ document.addEventListener("DOMContentLoaded", () => {
     const playPromise = mascotVideo.play?.();
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(() => { /* Autoplay blocked; poster stays visible */ });
+    }
+  }
+
+  // Friendly two-step hero greeting ("Welcome to my website!" -> "I am REHAF.")
+  const heroDialogueBtn = document.getElementById("heroDialogue");
+  const heroDialogueMain = document.getElementById("heroDialogueMain");
+  const heroDialogueSub = document.getElementById("heroDialogueSub");
+  const heroScrollText = document.getElementById("heroScrollText");
+  const HERO_DIALOGUE = {
+    en: {
+      explore: "Explore",
+      steps: [
+        { main: "Welcome to my website!", sub: "So glad you’re here." },
+        { main: "I am REHAF.", sub: "Here to help with jobs, setup & supplies." }
+      ],
+      reduced: { main: "Welcome to my website! I am REHAF.", sub: "Here to help with jobs, setup & supplies." }
+    },
+    ar: {
+      explore: "استكشف",
+      steps: [
+        { main: "أهلاً بك في موقعي!", sub: "سعداء جداً بزيارتك." },
+        { main: "أنا رَهَف.", sub: "هنا لمساعدتك في الوظائف والتأسيس والتوريدات." }
+      ],
+      reduced: { main: "أهلاً بك في موقعي! أنا رَهَف.", sub: "هنا لمساعدتك في الوظائف والتأسيس والتوريدات." }
+    }
+  };
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  let heroStep = 0;
+  let heroTimer = null;
+  let heroSwapTimeout = null;
+
+  const paintHeroDialogue = (animate = false) => {
+    const langKey = state.lang === "ar" ? "ar" : "en";
+    const langDict = HERO_DIALOGUE[langKey];
+    if (heroScrollText) heroScrollText.textContent = langDict.explore;
+
+    const storeLabel = CONFIG.i18n[langKey]?.links?.supplies?.label || "REHAF Store";
+    const setupLabel = CONFIG.i18n[langKey]?.links?.setup_guide?.label || "Company Setup";
+    const heroStoreEl = document.getElementById("heroStoreLabel");
+    const heroSetupEl = document.getElementById("heroSetupLabel");
+    const footerStoreEl = document.getElementById("footerStoreLink");
+    const footerSetupEl = document.getElementById("footerSetupLink");
+    if (heroStoreEl) heroStoreEl.textContent = storeLabel;
+    if (heroSetupEl) heroSetupEl.textContent = setupLabel;
+    if (footerStoreEl) footerStoreEl.textContent = storeLabel;
+    if (footerSetupEl) footerSetupEl.textContent = setupLabel;
+
+    if (!heroDialogueMain || !heroDialogueSub || !heroDialogueBtn) return;
+
+    const copy = reducedMotion ? langDict.reduced : langDict.steps[heroStep % langDict.steps.length];
+    if (!animate || reducedMotion) {
+      heroDialogueMain.textContent = copy.main;
+      heroDialogueSub.textContent = copy.sub;
+      heroDialogueBtn.classList.remove("is-swapping");
+      return;
+    }
+
+    heroDialogueBtn.classList.add("is-swapping");
+    clearTimeout(heroSwapTimeout);
+    heroSwapTimeout = setTimeout(() => {
+      heroDialogueMain.textContent = copy.main;
+      heroDialogueSub.textContent = copy.sub;
+      heroDialogueBtn.classList.remove("is-swapping");
+    }, 180);
+  };
+
+  const scheduleHeroLoop = () => {
+    clearTimeout(heroTimer);
+    if (reducedMotion || !heroDialogueBtn) return;
+    const delay = heroStep === 0 ? 3000 : 4200;
+    heroTimer = setTimeout(() => {
+      if (document.hidden) {
+        scheduleHeroLoop();
+        return;
+      }
+      heroStep = (heroStep + 1) % 2;
+      paintHeroDialogue(true);
+      scheduleHeroLoop();
+    }, delay);
+  };
+
+  window.rehafRenderHeroDialogue = () => {
+    paintHeroDialogue(false);
+  };
+
+  if (heroDialogueBtn) {
+    paintHeroDialogue(false);
+    scheduleHeroLoop();
+    heroDialogueBtn.addEventListener("click", () => {
+      heroStep = (heroStep + 1) % 2;
+      paintHeroDialogue(true);
+      scheduleHeroLoop();
+    });
+  }
+
+  // One-time fade-in on load + smooth scroll fade-out / fade-in for hero Store & Setup buttons
+  const heroQuickLinks = document.getElementById("heroQuickLinks");
+  const heroHeader = document.querySelector("header.hero-full");
+  if (heroQuickLinks) {
+    if (reducedMotion) {
+      heroQuickLinks.classList.add("is-entered");
+    } else {
+      setTimeout(() => {
+        heroQuickLinks.classList.add("is-entered");
+      }, 180);
+      if (heroHeader) {
+        let scrollTicking = false;
+        const updateHeroQuickVisibility = () => {
+          scrollTicking = false;
+          const rect = heroHeader.getBoundingClientRect();
+          // Fade out once user scrolls past ~45% of the hero; fade right back in on scroll up
+          const hideThreshold = rect.height * 0.55;
+          heroQuickLinks.classList.toggle("is-scroll-hidden", rect.bottom < hideThreshold);
+        };
+        window.addEventListener("scroll", () => {
+          if (!scrollTicking) {
+            scrollTicking = true;
+            window.requestAnimationFrame(updateHeroQuickVisibility);
+          }
+        }, { passive: true });
+        updateHeroQuickVisibility();
+      }
     }
   }
 

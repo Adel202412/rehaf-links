@@ -57,6 +57,84 @@
       <circle cx="222" cy="162" r="24" fill="#ffffff" stroke="#0284c7" stroke-width="6"/>
       <circle cx="222" cy="162" r="10" fill="#e5ece9"/>
       <text x="160" y="216" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#425b56">9" GUN + 10× PTFE ROLLS</text>
+    </svg>`,
+    pu_foam_fire: `<svg viewBox="0 0 320 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fire-Rated B1 PU Expanding Foam 750ml">
+      <rect width="320" height="240" fill="#F2F4F3"/>
+      <ellipse cx="148" cy="200" rx="44" ry="8" fill="#d8dfdc"/>
+      <rect x="122" y="54" width="52" height="142" rx="6" fill="#be123c" stroke="#881337" stroke-width="2"/>
+      <rect x="122" y="88" width="52" height="54" fill="#fff1f2"/>
+      <rect x="122" y="142" width="52" height="12" fill="#9f1239"/>
+      <rect x="134" y="38" width="28" height="16" rx="3" fill="#1e293b"/>
+      <rect x="142" y="30" width="12" height="8" rx="2" fill="#334155"/>
+      <path d="M198 188 L198 68 Q198 54 210 54" fill="none" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+      <path d="M198 188 L198 68 Q198 54 210 54" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="191" y="182" width="14" height="12" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+      <text x="148" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#9f1239" font-weight="700">B1</text>
+      <text x="148" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="#881337" font-weight="600">FIRE RATED</text>
+      <text x="148" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#ffe4e6" font-weight="600">750 ml</text>
+      <text x="160" y="224" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#425b56">PU FOAM · PINK B1 RATING</text>
+    </svg>`,
+    electrical_tape_pack: `<svg viewBox="0 0 320 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PVC Electrical Insulation Tape 10-Roll Pack">
+      <rect width="320" height="240" fill="#F2F4F3"/>
+      <ellipse cx="160" cy="186" rx="92" ry="12" fill="#d8dfdc"/>
+      <g transform="translate(86,92)">
+        <circle cx="0" cy="48" r="38" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="0" cy="48" r="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+      </g>
+      <g transform="translate(132,76)">
+        <circle cx="0" cy="48" r="38" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+        <circle cx="0" cy="48" r="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+      </g>
+      <g transform="translate(182,84)">
+        <circle cx="0" cy="48" r="38" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+        <circle cx="0" cy="48" r="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+      </g>
+      <g transform="translate(226,96)">
+        <circle cx="0" cy="48" r="38" fill="#0284c7" stroke="#075985" stroke-width="2"/>
+        <circle cx="0" cy="48" r="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+      </g>
+      <rect x="116" y="34" width="88" height="22" rx="11" fill="#00453e"/>
+      <text x="160" y="49" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#ffffff" font-weight="600">10 ROLL PACK</text>
+      <text x="160" y="216" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#425b56">PVC 19mm × 20m · FLAME RET.</text>
+    </svg>`,
+    poly_rope_coil: `<svg viewBox="0 0 320 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Polypropylene Utility Rope Coil 10mm x 30m">
+      <rect width="320" height="240" fill="#F2F4F3"/>
+      <ellipse cx="160" cy="186" rx="84" ry="12" fill="#d8dfdc"/>
+      <g fill="none" stroke-linecap="round">
+        <ellipse cx="160" cy="118" rx="70" ry="52" stroke="#0f766e" stroke-width="14"/>
+        <ellipse cx="160" cy="118" rx="70" ry="52" stroke="#14b8a6" stroke-width="4" stroke-dasharray="10 10"/>
+        <ellipse cx="160" cy="118" rx="54" ry="38" stroke="#00453e" stroke-width="13"/>
+        <ellipse cx="160" cy="118" rx="54" ry="38" stroke="#5eead4" stroke-width="3.5" stroke-dasharray="9 9"/>
+        <ellipse cx="160" cy="118" rx="38" ry="26" stroke="#115e59" stroke-width="11"/>
+      </g>
+      <rect x="206" y="102" width="18" height="32" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+      <rect x="96" y="102" width="18" height="32" rx="4" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+      <path d="M196 160 Q232 178 260 156" fill="none" stroke="#0f766e" stroke-width="10" stroke-linecap="round"/>
+      <path d="M196 160 Q232 178 260 156" fill="none" stroke="#5eead4" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round"/>
+      <text x="160" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#425b56">10mm × 30m · BRAIDED PP COIL</text>
+    </svg>`,
+    sds_chisel_set: `<svg viewBox="0 0 320 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SDS-Plus Masonry Drill Bits and Chisel Set 8-Pc">
+      <rect width="320" height="240" fill="#F2F4F3"/>
+      <ellipse cx="160" cy="192" rx="108" ry="10" fill="#d8dfdc"/>
+      <rect x="52" y="44" width="216" height="142" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+      <rect x="64" y="56" width="192" height="118" rx="6" fill="#1e293b"/>
+      <rect x="118" y="34" width="84" height="14" rx="4" fill="#00453e"/>
+      <g>
+        <rect x="82" y="70" width="9" height="92" rx="3" fill="#cbd5e1"/>
+        <path d="M82 70 L86.5 60 L91 70 Z" fill="#94a3b8"/>
+        <rect x="104" y="74" width="10" height="88" rx="3" fill="#cbd5e1"/>
+        <path d="M104 74 L109 62 L114 74 Z" fill="#94a3b8"/>
+        <rect x="128" y="78" width="11" height="84" rx="3" fill="#cbd5e1"/>
+        <path d="M128 78 L133.5 66 L139 78 Z" fill="#94a3b8"/>
+        <rect x="154" y="82" width="12" height="80" rx="3" fill="#cbd5e1"/>
+        <path d="M154 82 L160 69 L166 82 Z" fill="#94a3b8"/>
+        <rect x="184" y="72" width="12" height="90" rx="2" fill="#e2e8f0"/>
+        <polygon points="184,72 196,72 190,58" fill="#64748b"/>
+        <rect x="212" y="76" width="12" height="86" rx="2" fill="#e2e8f0"/>
+        <polygon points="207,76 229,76 224,62 212,62" fill="#64748b"/>
+        <rect x="78" y="138" width="160" height="10" rx="3" fill="#008275"/>
+      </g>
+      <text x="160" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#425b56">8-PC SDS-PLUS · BITS &amp; CHISELS</text>
     </svg>`
   };
 
@@ -232,6 +310,170 @@
       cartonQty: 10,
       unit_en: "pack",
       unit_ar: "باقة"
+    },
+    {
+      id: "fasteners-box-500pc",
+      sku: "RHF-H500F",
+      category: "hardware",
+      specTags: ["kit"],
+      image: "/src/assets/images/fasteners_assortment_box_1798664116239.jpg",
+      name_en: "Fasteners Assortment Box (500-Pc Screws, Nuts & Bolts)",
+      name_ar: "علبة مثبتات متنوعة 500 قطعة (براغي وصواميل ومسامير)",
+      specs_en: "SS & galvanized finish · Assorted sizes with washers · Organizer case",
+      specs_ar: "ستانلس ومجلفن · مقاسات متنوعة مع وردات · علبة تنظيم شفافة",
+      retailPrice: 26,
+      cartonPrice: 420,
+      cartonQty: 20,
+      unit_en: "box",
+      unit_ar: "علبة"
+    },
+    {
+      id: "pu-foam-general-750",
+      sku: "RHF-S750G",
+      category: "silicones",
+      specTags: ["neutral"],
+      image: "/src/assets/images/pu_expanding_foam_1798664116275.jpg",
+      name_en: "General-Purpose PU Expanding Foam 750ml",
+      name_ar: "فوم بولي يوريثان متعدد الاستخدام 750 مل",
+      specs_en: "High expansion · Straw applicator · Doors, windows & AC sleeve gaps",
+      specs_ar: "تمدد عالي · مع أنبوب رش · لملء فراغات الأبواب والنوافذ والتكييف",
+      retailPrice: 18,
+      cartonPrice: 180,
+      cartonQty: 12,
+      unit_en: "can",
+      unit_ar: "عبوة"
+    },
+    {
+      id: "pu-foam-fire-750",
+      sku: "RHF-S750F",
+      category: "silicones",
+      specTags: ["neutral"],
+      svg: SVG_ILLUSTRATIONS.pu_foam_fire,
+      name_en: "Fire-Rated PU Expanding Foam 750ml (B1 Pink)",
+      name_ar: "فوم عازل مقاوم للحريق 750 مل (تصنيف B1)",
+      specs_en: "B1 fire-retardant · Thermal & acoustic seal · Pipe penetrations & frames",
+      specs_ar: "مقاوم للحريق B1 · عزل حراري وصوتي · للفتحات والإطارات والأنابيب",
+      retailPrice: 32,
+      cartonPrice: 324,
+      cartonQty: 12,
+      unit_en: "can",
+      unit_ar: "عبوة"
+    },
+    {
+      id: "cutting-discs-115mm",
+      sku: "RHF-T115C",
+      category: "tools",
+      specTags: ["kit"],
+      image: "/src/assets/images/metal_cutting_discs_1798664116160.jpg",
+      name_en: '4.5" (115mm) Metal/INOX Cutting Discs (10-Pack)',
+      name_ar: "أقراص قص حديد وستانلس 4.5 بوصة (115 ملم، عبوة 10 حبات)",
+      specs_en: "115×1.2×22.2mm · Fast burr-free cuts · Fits standard 4.5\" grinders",
+      specs_ar: "مقاس 115×1.2×22.2 ملم · قص سريع ونظيف · متوافق مع الصاروخ 4.5 بوصة",
+      retailPrice: 22,
+      cartonPrice: 450,
+      cartonQty: 25,
+      unit_en: "pack",
+      unit_ar: "عبوة"
+    },
+    {
+      id: "electrical-tape-10pack",
+      sku: "RHF-S019E",
+      category: "silicones",
+      specTags: ["acetic"],
+      variants: [
+        { id: "Black/Red", en: "Black / Red Mix", ar: "أسود / أحمر" },
+        { id: "Assorted", en: "Assorted Colors", ar: "ألوان متنوعة" }
+      ],
+      svg: SVG_ILLUSTRATIONS.electrical_tape_pack,
+      name_en: "PVC Electrical Insulation Tape 19mm × 20m (10-Roll Pack)",
+      name_ar: "شريط عازل كهربائي PVC مقاس 19 ملم × 20 متر (10 لفات)",
+      specs_en: "Flame-retardant vinyl · Strong adhesive · Up to 600V insulation",
+      specs_ar: "فينيل مقاوم للاشتعال · التصاق قوي · عزل حتى 600 فولت",
+      retailPrice: 19,
+      cartonPrice: 300,
+      cartonQty: 20,
+      unit_en: "pack",
+      unit_ar: "باقة"
+    },
+    {
+      id: "site-safety-ppe-pack",
+      sku: "RHF-H003P",
+      category: "hardware",
+      specTags: ["kit"],
+      image: "/src/assets/images/site_safety_ppe_1798664117056.jpg",
+      name_en: "Site Safety PPE Pack (Hi-Vis Vest + Hard Hat + Gloves)",
+      name_ar: "طقم سلامة مهنية للموقع (سترة عاكسة + خوذة + قفازات)",
+      specs_en: "Reflective mesh vest · Industrial helmet · PU-coated grip gloves (L/XL)",
+      specs_ar: "سترة شبك عاكسة · خوذة حماية صناعية · قفازات عمل مانعة للانزلاق",
+      retailPrice: 38,
+      cartonPrice: 384,
+      cartonQty: 12,
+      unit_en: "set",
+      unit_ar: "طقم"
+    },
+    {
+      id: "angle-grinder-850w",
+      sku: "RHF-T850G",
+      category: "tools",
+      specTags: ["kit"],
+      image: "/src/assets/images/angle_grinder_850w_1798664117308.jpg",
+      name_en: '850W 4.5" (115mm) Heavy-Duty Angle Grinder',
+      name_ar: "صاروخ قص وجلخ 850 واط (4.5 بوصة / 115 ملم)",
+      specs_en: "220–240V · Metal gear head · Side handle & safety guard included",
+      specs_ar: "220–240 فولت · رأس تروس معدني · يشمل مقبض جانبي وواقي حماية",
+      retailPrice: 119,
+      cartonPrice: 630,
+      cartonQty: 6,
+      unit_en: "unit",
+      unit_ar: "جهاز"
+    },
+    {
+      id: "poly-rope-coil-30m",
+      sku: "RHF-H030R",
+      category: "hardware",
+      specTags: ["kit"],
+      svg: SVG_ILLUSTRATIONS.poly_rope_coil,
+      name_en: "Polypropylene Utility Rope Coil (10mm × 30m)",
+      name_ar: "حبل بولي بروبيلين متعدد الاستخدام (10 ملم × 30 متر)",
+      specs_en: "Braided weatherproof PP · UV & rot resistant · Construction & cargo",
+      specs_ar: "مضفر مقاوم للشمس والرطوبة · للاستخدام الإنشائي ونقل الأحمال",
+      retailPrice: 24,
+      cartonPrice: 288,
+      cartonQty: 15,
+      unit_en: "coil",
+      unit_ar: "لفة"
+    },
+    {
+      id: "door-hinges-lock-set",
+      sku: "RHF-H400D",
+      category: "hardware",
+      specTags: ["ss304"],
+      image: "/src/assets/images/door_hinges_lockset_1798664116559.jpg",
+      name_en: 'SS304 Door Hinges (4", Pair) + Lever Lock Set',
+      name_ar: "مفصلات باب ستانلس 304 (4 بوصة، زوج) + قفل ومقبض",
+      specs_en: "Rust-proof SS304 ball-bearing hinges · Mortise lock body · 3 keys",
+      specs_ar: "ستانلس 304 مقاوم للصدأ برولمان بلي · كالون دفن مع 3 مفاتيح",
+      retailPrice: 68,
+      cartonPrice: 684,
+      cartonQty: 12,
+      unit_en: "set",
+      unit_ar: "طقم"
+    },
+    {
+      id: "sds-plus-set-8pc",
+      sku: "RHF-T008M",
+      category: "tools",
+      specTags: ["kit"],
+      svg: SVG_ILLUSTRATIONS.sds_chisel_set,
+      name_en: "SDS-Plus Masonry Drill Bits & Chisel Set (8-Pc)",
+      name_ar: "طقم ريش تخريم وإزميل SDS-Plus للخرسانة (8 قطع)",
+      specs_en: "Carbide-tipped concrete bits · Point & flat chisels · Carry case",
+      specs_ar: "رؤوس كربيد للخرسانة والحجر · إزميل مدبب ومسطح · علبة حفظ متينة",
+      retailPrice: 45,
+      cartonPrice: 456,
+      cartonQty: 12,
+      unit_en: "set",
+      unit_ar: "طقم"
     }
   ];
 
@@ -289,7 +531,8 @@
         lighting: "LED Lighting",
         silicones: "Silicones & Sealants",
         faucets: "Faucets & Showers",
-        tools: "Tools & Accessories"
+        tools: "Tools & Accessories",
+        hardware: "Hardware & PPE"
       },
       specs: {
         all: "All Specs",
@@ -351,7 +594,7 @@
       newOrderBtn: "Clear Cart & Start New Order"
     },
     ar: {
-      brandName: "REHAF Store",
+      brandName: "متجر رهف",
       backPortal: "العودة لبوابة REHAF →",
       b2bLabel: "مقاولين / فاتورة ضريبية",
       b2bShort: "جملة",
@@ -400,7 +643,8 @@
         lighting: "إنارة LED",
         silicones: "السيليكون والمواد اللاصقة",
         faucets: "الخلاطات والدشات",
-        tools: "العدد والإكسسوارات"
+        tools: "العدد والإكسسوارات",
+        hardware: "مواد التثبيت والسلامة"
       },
       specs: {
         all: "كل المواصفات",
