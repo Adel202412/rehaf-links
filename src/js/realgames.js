@@ -1,0 +1,1429 @@
+(() => {
+  "use strict";
+
+  const LANG_KEY = "rehaf_lang";
+  const BEST_PREFIX = "rehaf_rg_";
+
+  const getLang = () => {
+    const l = document.documentElement.lang;
+    if (l === "ar" || l === "en") return l;
+    try { return localStorage.getItem(LANG_KEY) === "ar" ? "ar" : "en"; } catch { return "en"; }
+  };
+  const tr = (en, ar) => (getLang() === "ar" ? ar : en);
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function getBest(key) {
+    try {
+      const v = Number(localStorage.getItem(BEST_PREFIX + key));
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch { return 0; }
+  }
+  function setBest(key, val) {
+    const cur = getBest(key);
+    if (val > cur) {
+      try { localStorage.setItem(BEST_PREFIX + key, String(val)); } catch {}
+      return val;
+    }
+    return cur;
+  }
+
+  let actx = null;
+  const muted = () => document.getElementById("arcadeMuteBtn")?.getAttribute("aria-pressed") === "true";
+  function tone(freq, dur = 0.09, type = "triangle", vol = 0.055, delay = 0) {
+    if (muted()) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!actx) actx = new Ctx();
+      if (actx.state === "suspended") actx.resume().catch(() => {});
+      const t = actx.currentTime + delay;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch {}
+  }
+  const sfx = {
+    ring: () => { tone(987, 0.06, "triangle", 0.06, 0); tone(1318, 0.14, "triangle", 0.06, 0.055); },
+    jump: () => { tone(320, 0.07, "square", 0.035, 0); tone(560, 0.11, "square", 0.035, 0.05); },
+    pop: () => tone(680, 0.06, "triangle", 0.05),
+    zap: () => { tone(160, 0.12, "sawtooth", 0.05, 0); tone(95, 0.18, "sawtooth", 0.045, 0.07); },
+    win: () => { tone(523, 0.09, "triangle", 0.06, 0); tone(659, 0.09, "triangle", 0.06, 0.08); tone(784, 0.18, "triangle", 0.07, 0.16); },
+    hit: () => tone(240, 0.07, "square", 0.045),
+    click: () => tone(520, 0.04, "sine", 0.03),
+  };
+
+  let activeId = null;
+  let cleanups = [];
+  function runCleanups() {
+    while (cleanups.length) {
+      try { cleanups.pop()(); } catch {}
+    }
+  }
+  const onClean = (fn) => cleanups.push(fn);
+  const stage = () => document.getElementById("realArcadeStage");
+
+  function headHtml(g, stats = []) {
+    const sh = stats.map((s) => `<div class="pro-stat"><span>${esc(s.label)}</span><strong>${esc(s.val)}</strong></div>`).join("");
+    return `
+      <div class="pro-head">
+        <div class="min-w-0">
+          <span class="pro-kicker">${esc(g.tag[getLang()])}</span>
+          <h2 class="pro-title mt-1">${esc(g.title[getLang()])}</h2>
+          <p class="pro-sub">${esc(g.desc[getLang()])}</p>
+        </div>
+        ${sh ? `<div class="pro-stats" dir="ltr">${sh}</div>` : ""}
+      </div>
+    `;
+  }
+  const msgHtml = (k, t) => (t ? `<div class="pro-msg ${k === "good" ? "is-good" : k === "bad" ? "is-bad" : "is-info"}">${esc(t)}</div>` : "");
+
+  const GAMES = [
+    { id: "rg_circuit", icon: "⚡", tag: { en: "Electronics Lab", ar: "مختبر كهرباء" }, title: { en: "Circuit Flow Lab", ar: "بناء الدائرة الكهربائية" }, desc: { en: "Place wires, resistor, capacitor & switch — watch live current flow!", ar: "ضع الأسلاك والمقاومة والمكثف وشاهد التيار يتدفق!" } },
+    { id: "rg_sonic", icon: "🦔", tag: { en: "Sega 16-Bit", ar: "سيجا كلاسيك" }, title: { en: "Emerald Sprint", ar: "عدّاء الزمرد" }, desc: { en: "Green Hill platformer with rings, springs, dash & badniks!", ar: "لعبة منصات بحلقات ذهبية ونوابض وسرعة عالية!" } },
+    { id: "rg_tetris", icon: "🧱", tag: { en: "Arcade Classic", ar: "أركيد" }, title: { en: "Block Stack", ar: "تكديس المكعبات" }, desc: { en: "Rotate & drop falling blocks with ghost landing preview!", ar: "دوّر وأسقط المكعبات وامسح الصفوف!" } },
+    { id: "rg_frogger", icon: "🐸", tag: { en: "Sega Classic", ar: "سيجا" }, title: { en: "River Crossing", ar: "عبور النهر" }, desc: { en: "Dodge traffic & ride drifting logs to the lily pads!", ar: "تفادَ السيارات واركب الجذوع لعبور النهر!" } },
+    { id: "rg_pacman", icon: "👾", tag: { en: "Maze Classic", ar: "متاهة" }, title: { en: "Maze Chomp", ar: "مطاردة المتاهة" }, desc: { en: "Chomp pellets, grab power orbs & outrun 3 ghosts!", ar: "التهم النقاط واهرب من الأشباح الثلاثة!" } },
+    { id: "rg_asteroids", icon: "☄️", tag: { en: "Vector Arcade", ar: "فضاء" }, title: { en: "Astro Drift", ar: "حطام النيازك" }, desc: { en: "Rotate, thrust & blast splitting space rocks!", ar: "وجّه السفينة ودمّر النيازك المتحركة!" } },
+    { id: "rg_codebot", icon: "🤖", tag: { en: "Coding Game", ar: "برمجة حية" }, title: { en: "CodeBot Factory", ar: "برمجة الروبوت" }, desc: { en: "Queue move & loop commands, then watch your bot run!", ar: "رتّب أوامر الحركة والتكرار وشاهد الروبوت ينفّذ!" } },
+    { id: "rg_gantt", icon: "🏗️", tag: { en: "PM Simulation", ar: "إدارة مشاريع" }, title: { en: "Critical Path Sim", ar: "محاكي المسار الحرج" }, desc: { en: "Shift tasks, avoid clashes & watch the live timeline race!", ar: "حرّك المهام وشاهد المحاكي الزمني ينطلق!" } },
+    { id: "rg_bubbles", icon: "🎯", tag: { en: "Puzzle Action", ar: "تصويب" }, title: { en: "Bubble Cannon", ar: "مدفع الفقاعات" }, desc: { en: "Aim laser, bounce shots & pop 3+ matching bubbles!", ar: "صوّب بالليزر وفرقع 3 فقاعات متشابهة!" } },
+    { id: "rg_hockey", icon: "🏒", tag: { en: "Physics Duel", ar: "تحدي" }, title: { en: "Neon Air Hockey", ar: "هوكي النيون" }, desc: { en: "Fast glowing puck physics vs a smart arcade goalie!", ar: "مباراة هوكي سريعة ضد الذكاء الاصطناعي!" } },
+  ];
+
+  // =========================================================
+  // 1. CIRCUIT FLOW LAB (Interactive Breadboard + Live Electrons!)
+  // =========================================================
+  function mountCircuitLab(g) {
+    const box = stage();
+    const COLS = 6, ROWS = 5, CELL = 76;
+    const LEVELS = [
+      {
+        name: { en: "1 · Light the LED", ar: "1 · أضئ المصباح" },
+        hint: { en: "Connect Battery (+) to LED and back to (−) using Wire.", ar: "اربط البطارية بالمصباح ذهاباً وإياباً بالأسلاك." },
+        needR: false, needC: false, needSw: false,
+        bat: [0, 2], led: [5, 2],
+      },
+      {
+        name: { en: "2 · Protect the LED!", ar: "2 · احمِ المصباح بمقاومة!" },
+        hint: { en: "Too much current! Put a RESISTOR in the path so the LED glows safely.", ar: "التيار عالٍ! ضع مقاومة (Resistor) في المسار لحماية الليد." },
+        needR: true, needC: false, needSw: false,
+        bat: [0, 2], led: [5, 2],
+      },
+      {
+        name: { en: "3 · Add a Switch", ar: "3 · أضف مفتاح تحكم" },
+        hint: { en: "Include both a RESISTOR and a SWITCH, then toggle the switch ON/OFF!", ar: "ضع مقاومة ومفتاحاً ثم جرّب التشغيل والإيقاف!" },
+        needR: true, needC: false, needSw: true,
+        bat: [0, 2], led: [5, 2],
+      },
+      {
+        name: { en: "4 · Capacitor Hold-Up", ar: "4 · تخزين الشحنة بالمكثف" },
+        hint: { en: "Place RESISTOR + SWITCH + CAPACITOR in the loop! Charge it, then flip Switch OFF to watch it keep glowing!", ar: "ضع مقاومة ومفتاحاً ومكثفاً — اشحن المكثف ثم أغلق المفتاح وشاهد الإضاءة تستمر!" },
+        needR: true, needC: true, needSw: true,
+        bat: [0, 2], led: [5, 2],
+      },
+    ];
+
+    let lvlIdx = 0;
+    let tool = "wire"; // wire | resistor | capacitor | switch | erase
+    let swOn = true;
+    let capCharge = 0; // 0..1
+    let grid = [];
+    let raf = 0, t = 0;
+    let sparks = [];
+    let activeLoop = []; // array of [c,r]
+
+    function initLevel(i) {
+      lvlIdx = i % LEVELS.length;
+      const lv = LEVELS[lvlIdx];
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(""));
+      grid[lv.bat[1]][lv.bat[0]] = "bat";
+      grid[lv.led[1]][lv.led[0]] = "led";
+      // Helpful starter partial wires on top & bottom so it feels inviting
+      grid[1][0] = "wire"; grid[3][0] = "wire";
+      grid[1][5] = "wire"; grid[3][5] = "wire";
+      capCharge = 0;
+      swOn = true;
+      sparks = [];
+      analyze();
+      render();
+    }
+
+    function neighbors(c, r) {
+      return [[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(([x, y]) => x >= 0 && x < COLS && y >= 0 && y < ROWS && grid[y][x] !== "");
+    }
+
+    function findPath(start, end, forbid, requireSwOn) {
+      const q = [[start]];
+      const seen = new Set([start.join(",")]);
+      while (q.length) {
+        const path = q.shift();
+        const [c, r] = path[path.length - 1];
+        if (c === end[0] && r === end[1]) return path;
+        for (const [nx, ny] of neighbors(c, r)) {
+          const k = `${nx},${ny}`;
+          if (seen.has(k)) continue;
+          if (forbid && forbid.has(k)) continue;
+          const cell = grid[ny][nx];
+          if (requireSwOn && cell === "switch" && !swOn) continue;
+          seen.add(k);
+          q.push([...path, [nx, ny]]);
+        }
+      }
+      return null;
+    }
+
+    let status = { powered: false, overload: false, hasR: false, hasC: false, hasSw: false, complete: false, msg: "" };
+
+    function analyze() {
+      const lv = LEVELS[lvlIdx];
+      // Upper path: bat -> top neighbor -> led; Lower return: led -> bottom neighbor -> bat
+      const topStart = [lv.bat[0], lv.bat[1] - 1];
+      const topEnd = [lv.led[0], lv.led[1] - 1];
+      const botStart = [lv.led[0], lv.led[1] + 1];
+      const botEnd = [lv.bat[0], lv.bat[1] + 1];
+
+      const forbidLower = new Set([`${lv.bat[0]},${lv.bat[1]}`, `${lv.led[0]},${lv.led[1]}`]);
+      const pTop = findPath(topStart, topEnd, forbidLower, false);
+      const topSet = new Set((pTop || []).map((p) => p.join(",")));
+      const forbidUpper = new Set([...forbidLower, ...topSet]);
+      const pBot = findPath(botStart, botEnd, forbidUpper, false);
+
+      if (pTop && pBot) {
+        const fullNodes = [lv.bat, ...pTop, lv.led, ...pBot];
+        const parts = fullNodes.map(([c, r]) => grid[r][c]);
+        const hasR = parts.includes("resistor");
+        const hasC = parts.includes("capacitor");
+        const hasSw = parts.includes("switch");
+        const swBlocks = hasSw && !swOn;
+        activeLoop = fullNodes;
+        const powered = !swBlocks;
+        const overload = powered && lv.needR && !hasR;
+        const complete = !overload && (!lv.needR || hasR) && (!lv.needC || hasC) && (!lv.needSw || hasSw);
+        status = {
+          powered, overload, hasR, hasC, hasSw, complete,
+          msg: overload
+            ? tr("⚡ OVERCURRENT! Add a RESISTOR in the path to protect the LED!", "⚡ تيار زائد! ضع مقاومة (Resistor) في المسار لحماية الليد!")
+            : swBlocks
+            ? (capCharge > 0.08
+              ? tr("🔋 Switch OFF — Capacitor is discharging to keep the LED dimly lit!", "🔋 المفتاح مغلق — المكثف يفرّغ شحنته لإبقاء الليد مضيئاً!")
+              : tr("Switch is OFF — flip it ON to let current flow.", "المفتاح مُطفأ — شغّله ليمرّ التيار."))
+            : complete
+            ? tr("🎉 Circuit COMPLETE! Live electrons are flowing safely!", "🎉 الدائرة مكتملة! الإلكترونات تتدفق بأمان!")
+            : lv.hint[getLang()],
+        };
+      } else {
+        activeLoop = [];
+        status = { powered: false, overload: false, hasR: false, hasC: false, hasSw: false, complete: false, msg: lv.hint[getLang()] };
+      }
+    }
+
+    function render() {
+      const lv = LEVELS[lvlIdx];
+      box.innerHTML = `
+        ${headHtml(g, [
+          { label: tr("LEVEL", "المرحلة"), val: `${lvlIdx + 1}/${LEVELS.length}` },
+          { label: tr("FLOW", "التيار"), val: status.overload ? "⚠️ MAX" : (status.powered || capCharge > 0.1) ? "ON" : "OFF" },
+          { label: tr("CAP", "المكثف"), val: `${Math.round(capCharge * 100)}%` },
+        ])}
+        <div class="pro-body">
+          <div class="rg-palette">
+            ${[
+              ["wire", "〰 Wire", "〰 سلك"],
+              ["resistor", "▮ Resistor", "▮ مقاومة"],
+              ["capacitor", "‖ Capacitor", "‖ مكثف"],
+              ["switch", "⏻ Switch", "⏻ مفتاح"],
+              ["erase", "✕ Erase", "✕ مسح"],
+            ].map(([k, en, ar]) => `<button type="button" class="rg-tool ${tool === k ? "is-active" : ""}" data-tool="${k}">${esc(tr(en, ar))}</button>`).join("")}
+          </div>
+          <div class="pro-canvas-wrap" style="max-width:470px">
+            <canvas class="pro-canvas" id="rgCvs" width="${COLS * CELL}" height="${ROWS * CELL}"></canvas>
+          </div>
+          ${lv.needC ? `<div class="rg-meter-wrap"><div class="text-xs font-bold mb-1 text-center">${esc(tr("Capacitor Charge Tank", "شحنة المكثف"))}</div><div class="rg-meter-track"><div class="rg-meter-fill" id="capFill" style="width:${Math.round(capCharge * 100)}%"></div></div></div>` : ""}
+          <div id="rgCircMsg">${msgHtml(status.overload ? "bad" : status.complete ? "good" : "info", status.msg)}</div>
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-sw>${esc(swOn ? tr("Switch: ON", "المفتاح: تشغيل") : tr("Switch: OFF", "المفتاح: إيقاف"))}</button>
+            <button type="button" class="rg-ctrl" data-clr>${esc(tr("Reset", "إعادة"))}</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-nxt>${esc(tr("Next Level →", "المرحلة التالية ←"))}</button>
+          </div>
+        </div>
+      `;
+      const cvs = box.querySelector("#rgCvs"), ctx = cvs.getContext("2d");
+
+      function draw() {
+        t += 0.03;
+        // Charge / discharge capacitor smoothly
+        if (status.powered && status.hasC && !status.overload) capCharge = clamp(capCharge + 0.012, 0, 1);
+        else if (!status.powered && capCharge > 0) capCharge = clamp(capCharge - 0.008, 0, 1);
+        const cf = box.querySelector("#capFill");
+        if (cf) cf.style.width = `${Math.round(capCharge * 100)}%`;
+        const stats = box.querySelectorAll(".pro-stat strong");
+        const flowTxt = status.overload ? "⚠️ MAX" : (status.powered || capCharge > 0.1) ? "ON" : "OFF";
+        const capTxt = `${Math.round(capCharge * 100)}%`;
+        if (stats[1] && stats[1].textContent !== flowTxt) stats[1].textContent = flowTxt;
+        if (stats[2] && stats[2].textContent !== capTxt) stats[2].textContent = capTxt;
+
+        // PCB Background
+        ctx.fillStyle = "#082d26"; ctx.fillRect(0, 0, cvs.width, cvs.height);
+        ctx.strokeStyle = "rgba(94, 234, 212, 0.12)"; ctx.lineWidth = 1;
+        for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, cvs.height); ctx.stroke(); }
+        for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(cvs.width, y * CELL); ctx.stroke(); }
+        // Pads
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          ctx.fillStyle = "rgba(253, 224, 71, 0.18)";
+          ctx.beginPath(); ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        // Top (+) and Bottom (−) guide hints
+        ctx.fillStyle = "rgba(253, 224, 71, 0.55)"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("TOP (+)", 2.5 * CELL + CELL / 2, 14);
+        ctx.fillText("RETURN (−)", 2.5 * CELL + CELL / 2, ROWS * CELL - 6);
+
+        // Draw wires/connections between adjacent occupied tiles
+        const litGlow = status.powered || capCharge > 0.06;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          if (!grid[r][c]) continue;
+          const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
+          for (const [nx, ny] of neighbors(c, r)) {
+            if (nx < c || (nx === c && ny < r)) continue;
+            ctx.strokeStyle = status.overload ? "#ef4444" : litGlow ? "#2dd4bf" : "#94a3b8";
+            ctx.lineWidth = 7; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx * CELL + CELL / 2, ny * CELL + CELL / 2); ctx.stroke();
+          }
+        }
+
+        // Draw animated electron pulses along activeLoop
+        if (activeLoop.length > 2 && (status.powered || capCharge > 0.1)) {
+          const total = activeLoop.length;
+          const speed = status.overload ? 3.8 : status.powered ? 1.4 : 0.6;
+          for (let i = 0; i < 10; i++) {
+            const pos = ((t * speed + i * (total / 10)) % total);
+            const idx = Math.floor(pos), nxt = (idx + 1) % total, frac = pos - idx;
+            const [c1, r1] = activeLoop[idx], [c2, r2] = activeLoop[nxt];
+            const px = (c1 + (c2 - c1) * frac) * CELL + CELL / 2;
+            const py = (r1 + (r2 - r1) * frac) * CELL + CELL / 2;
+            ctx.fillStyle = status.overload ? "#fca5a5" : "#fde047";
+            ctx.shadowColor = status.overload ? "#ef4444" : "#fde047";
+            ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        // Draw components
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const part = grid[r][c]; if (!part) continue;
+          const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
+          if (part === "bat") {
+            ctx.fillStyle = "#1e293b"; ctx.fillRect(cx - 22, cy - 26, 44, 52);
+            ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.strokeRect(cx - 22, cy - 26, 44, 52);
+            ctx.fillStyle = "#ef4444"; ctx.fillRect(cx - 10, cy - 32, 20, 6);
+            ctx.fillStyle = "#fde047"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("9V+", cx, cy - 7); ctx.fillText("BAT", cx, cy + 8); ctx.fillText("−", cx, cy + 22);
+          } else if (part === "led") {
+            const bright = status.overload ? 1 : status.powered ? 1 : capCharge;
+            if (bright > 0.05) {
+              const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+              grad.addColorStop(0, status.overload ? "rgba(239,68,68,0.95)" : `rgba(253,224,71,${0.85 * bright})`);
+              grad.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, 42, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = status.overload ? "#ef4444" : bright > 0.08 ? "#fde047" : "#334155";
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#103630"; ctx.font = "900 12px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(status.overload ? "!" : "LED", cx, cy + 4);
+            if (status.overload && Math.random() < 0.35) {
+              sparks.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 1 });
+            }
+          } else if (part === "resistor") {
+            ctx.fillStyle = "#e6cfa3"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(cx - 24, cy - 12, 48, 24, 8); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#78350f"; ctx.fillRect(cx - 14, cy - 11, 5, 22);
+            ctx.fillStyle = "#111827"; ctx.fillRect(cx - 4, cy - 11, 5, 22);
+            ctx.fillStyle = "#dc2626"; ctx.fillRect(cx + 6, cy - 11, 5, 22);
+            ctx.fillStyle = "#fff"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText("R", cx, cy + 23);
+          } else if (part === "capacitor") {
+            ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(cx - 16, cy - 22, 32, 44, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fde047"; ctx.fillRect(cx - 12, cy + 16 - 30 * capCharge, 24, 30 * capCharge);
+            ctx.fillStyle = "#fff"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("C", cx, cy + 4);
+          } else if (part === "switch") {
+            ctx.fillStyle = swOn ? "#16a34a" : "#64748b";
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(cx - 10, cy + 3);
+            ctx.lineTo(swOn ? cx + 10 : cx + 7, swOn ? cy + 3 : cy - 10); ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText(swOn ? "ON" : "OFF", cx, cy + 28);
+          }
+        }
+
+        // Sparks
+        sparks.forEach((s) => {
+          s.x += s.vx; s.y += s.vy; s.life -= 0.05;
+          ctx.fillStyle = `rgba(251, 146, 60, ${s.life})`;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+        });
+        sparks = sparks.filter((s) => s.life > 0);
+        raf = requestAnimationFrame(draw);
+      }
+
+      cvs.addEventListener("pointerdown", (e) => {
+        const rect = cvs.getBoundingClientRect();
+        const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+        const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+        if (grid[r][c] === "bat" || grid[r][c] === "led") return;
+        if (tool === "erase") grid[r][c] = "";
+        else grid[r][c] = tool;
+        sfx.click();
+        analyze();
+        if (status.overload) sfx.zap();
+        else if (status.complete) sfx.win();
+        const msgBox = box.querySelector("#rgCircMsg");
+        if (msgBox) msgBox.innerHTML = msgHtml(status.overload ? "bad" : status.complete ? "good" : "info", status.msg);
+      });
+
+      box.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => {
+        tool = b.getAttribute("data-tool"); sfx.click();
+        box.querySelectorAll("[data-tool]").forEach((x) => x.classList.toggle("is-active", x === b));
+      }));
+      box.querySelector("[data-sw]")?.addEventListener("click", () => {
+        swOn = !swOn; sfx.click(); analyze(); render();
+      });
+      box.querySelector("[data-clr]")?.addEventListener("click", () => { cancelAnimationFrame(raf); initLevel(lvlIdx); });
+      box.querySelector("[data-nxt]")?.addEventListener("click", () => { cancelAnimationFrame(raf); initLevel(lvlIdx + 1); });
+
+      runCleanups();
+      onClean(() => cancelAnimationFrame(raf));
+      draw();
+    }
+    initLevel(0);
+  }
+
+  // =========================================================
+  // 2. EMERALD SPRINT (Sonic-style Green Hill Platformer!)
+  // =========================================================
+  function mountEmeraldSprint(g) {
+    const box = stage();
+    let raf = 0, running = false, score = 0, lives = 3, cam = 0, tick = 0;
+    let px = 60, py = 200, vx = 0, vy = 0, ground = true, dashT = 0, invuln = 0;
+    let keys = { l: false, r: false };
+    let rings = [], foes = [], springs = [], plats = [], particles = [];
+
+    function buildWorld() {
+      rings = []; foes = []; springs = []; plats = []; particles = [];
+      for (let i = 0; i < 42; i++) {
+        rings.push({ x: 180 + i * 75, y: i % 6 === 3 ? 165 : i % 6 === 4 ? 145 : 230, got: false });
+      }
+      for (let i = 0; i < 8; i++) {
+        foes.push({ x: 460 + i * 360, baseX: 460 + i * 360, y: 242, dir: 1, alive: true });
+      }
+      springs = [{ x: 640, y: 248 }, { x: 1420, y: 248 }, { x: 2240, y: 248 }];
+      plats = [{ x: 350, y: 185, w: 120 }, { x: 820, y: 170, w: 130 }, { x: 1220, y: 175, w: 120 }, { x: 1720, y: 165, w: 140 }, { x: 2100, y: 180, w: 120 }, { x: 2620, y: 170, w: 140 }];
+    }
+
+    function render(msg = tr("Run, spin-dash & bounce across Emerald Hill to the Goal Sign!", "اركض واقفز واجمع الخواتم الذهبية حتى لوحة النهاية!")) {
+      box.innerHTML = `
+        ${headHtml(g, [
+          { label: tr("RINGS", "خواتم"), val: score },
+          { label: tr("LIVES", "قلوب"), val: "♥".repeat(lives) },
+          { label: tr("BEST", "الأفضل"), val: getBest("rg_sonic_best") },
+        ])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="560" height="300"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl" data-hl="l">◀</button>
+            <button type="button" class="rg-ctrl" data-hl="r">▶</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-dash>⚡ ${esc(tr("DASH", "انطلاق"))}</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-jmp>${esc(tr("JUMP", "قفز"))}</button>
+            <button type="button" class="rg-ctrl" data-rst>${esc(tr("Start", "ابدأ"))}</button>
+          </div>
+        </div>
+      `;
+      const cvs = box.querySelector("#rgCvs"), ctx = cvs.getContext("2d");
+      if (!rings.length) buildWorld();
+
+      function updateHud() {
+        const s = box.querySelectorAll(".pro-stat strong");
+        if (s[0]) s[0].textContent = String(score);
+        if (s[1]) s[1].textContent = "♥".repeat(Math.max(0, lives));
+        if (s[2]) s[2].textContent = String(getBest("rg_sonic_best"));
+      }
+      function burst(x, y, col) {
+        for (let i = 0; i < 8; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 1, col, life: 1 });
+      }
+      function draw() {
+        // Sky gradient
+        const sk = ctx.createLinearGradient(0, 0, 0, 260);
+        sk.addColorStop(0, "#0284c7"); sk.addColorStop(1, "#7dd3fc");
+        ctx.fillStyle = sk; ctx.fillRect(0, 0, 560, 300);
+        // Parallax distant hills
+        ctx.fillStyle = "#0ea5e9";
+        for (let i = -1; i < 6; i++) {
+          const hx = ((i * 180 - cam * 0.2) % 900 + 900) % 900 - 140;
+          ctx.beginPath(); ctx.arc(hx, 265, 95, Math.PI, 0); ctx.fill();
+        }
+        // Checkered Sega ground!
+        const tile = 32;
+        const startX = Math.floor(cam / tile) * tile;
+        for (let wx = startX; wx < cam + 600; wx += tile) {
+          const sx = wx - cam;
+          ctx.fillStyle = "#16a34a"; ctx.fillRect(sx, 258, tile + 1, 14);
+          for (let row = 0; row < 2; row++) {
+            const odd = ((Math.floor(wx / tile) + row) % 2) === 0;
+            ctx.fillStyle = odd ? "#92400e" : "#b45309";
+            ctx.fillRect(sx, 272 + row * 16, tile + 1, 16);
+          }
+        }
+        // Floating platforms
+        for (const p of plats) {
+          const sx = p.x - cam; if (sx > 600 || sx + p.w < -40) continue;
+          ctx.fillStyle = "#15803d"; ctx.fillRect(sx, p.y, p.w, 10);
+          ctx.fillStyle = "#78350f"; ctx.fillRect(sx, p.y + 10, p.w, 10);
+        }
+        // Springs
+        for (const sp of springs) {
+          const sx = sp.x - cam;
+          ctx.fillStyle = "#ef4444"; ctx.fillRect(sx - 16, sp.y, 32, 10);
+          ctx.fillStyle = "#fde047"; ctx.fillRect(sx - 14, sp.y - 4, 28, 4);
+        }
+        // Goal signpost
+        const gx = 3260 - cam;
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(gx - 4, 180, 8, 80);
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(gx - 22, 155, 44, 34, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#103630"; ctx.font = "900 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText("GOAL", gx, 177);
+
+        // Spinning golden rings
+        for (const r of rings) {
+          if (r.got) continue;
+          const sx = r.x - cam; if (sx < -20 || sx > 580) continue;
+          const rx = Math.max(3, Math.abs(Math.cos(tick * 0.09 + r.x * 0.01)) * 10);
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(sx, r.y, rx, 11, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Spiked crab badniks
+        for (const f of foes) {
+          if (!f.alive) continue;
+          const sx = f.x - cam;
+          ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.roundRect(sx - 16, f.y - 8, 32, 22, 9); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.fillRect(sx - 8, f.y - 2, 5, 5); ctx.fillRect(sx + 3, f.y - 2, 5, 5);
+          ctx.fillStyle = "#111"; ctx.fillRect(sx - 6, f.y, 3, 3); ctx.fillRect(sx + 5, f.y, 3, 3);
+        }
+        // Player (Blue Speed Hedgehog Orb!)
+        const psx = px - cam;
+        if (dashT > 0) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+          ctx.beginPath(); ctx.arc(psx - 12, py, 16, 0, Math.PI * 2); ctx.fill();
+        }
+        if (invuln > 0 && Math.floor(invuln / 5) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+        ctx.fillStyle = dashT > 0 ? "#38bdf8" : "#2563eb";
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(psx, py, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(psx + 7, py - 4, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        // Particles
+        particles.forEach((pt) => {
+          pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.04;
+          ctx.fillStyle = pt.col; ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.beginPath(); ctx.arc(pt.x - cam, pt.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1; particles = particles.filter((pt) => pt.life > 0);
+      }
+
+      function loop() {
+        if (!running) return;
+        tick += 1;
+        if (invuln > 0) invuln -= 1;
+        const speed = dashT > 0 ? 8.5 : 4.8;
+        if (dashT > 0) { dashT -= 1; vx = speed; }
+        else if (keys.r) vx = speed;
+        else if (keys.l) vx = -speed;
+        else vx *= 0.8;
+        px = clamp(px + vx, 20, 3300);
+        vy += 0.52; py += vy; ground = false;
+        if (py >= 241) { py = 241; vy = 0; ground = true; }
+        for (const p of plats) {
+          if (vy >= 0 && px > p.x - 10 && px < p.x + p.w + 10 && py + 17 >= p.y && py + 17 <= p.y + 18) {
+            py = p.y - 17; vy = 0; ground = true;
+          }
+        }
+        for (const sp of springs) {
+          if (Math.abs(px - sp.x) < 24 && Math.abs(py + 17 - sp.y) < 16 && vy >= 0) {
+            vy = -13.5; sfx.jump(); burst(sp.x, sp.y, "#fde047");
+          }
+        }
+        for (const r of rings) {
+          if (!r.got && Math.hypot(px - r.x, py - r.y) < 26) {
+            r.got = true; score += 1; setBest("rg_sonic_best", score); sfx.ring(); burst(r.x, r.y, "#fde047"); updateHud();
+          }
+        }
+        for (const f of foes) {
+          if (!f.alive) continue;
+          f.x += f.dir * 1.4;
+          if (Math.abs(f.x - f.baseX) > 70) f.dir *= -1;
+          if (Math.hypot(px - f.x, py - f.y) < 28) {
+            if (vy > 0 || dashT > 0) { f.alive = false; vy = -8; score += 3; setBest("rg_sonic_best", score); sfx.pop(); burst(f.x, f.y, "#fb7185"); updateHud(); }
+            else if (invuln <= 0) {
+              lives -= 1; invuln = 45; sfx.zap(); px = Math.max(40, px - 60); vy = -6; updateHud();
+              if (lives <= 0) { running = false; render(tr(`Out of lives! Rings collected: ${score}`, `انتهت القلوب! جمعت ${score} خاتماً.`)); return; }
+            }
+          }
+        }
+        if (px >= 3240) { running = false; sfx.win(); render(tr(`🎉 GOAL! You cleared Emerald Sprint with ${score} rings!`, `🎉 وصلت للنهاية ومعك ${score} خاتماً!`)); return; }
+        cam = clamp(px - 170, 0, 2760);
+        draw(); raf = requestAnimationFrame(loop);
+      }
+
+      const jump = () => { if (!running) start(); else if (ground) { vy = -10.5; ground = false; sfx.jump(); } };
+      const dash = () => { if (!running) start(); else { dashT = 22; sfx.ring(); } };
+      const start = () => { cancelAnimationFrame(raf); px = 60; py = 200; vx = 0; vy = 0; cam = 0; tick = 0; dashT = 0; invuln = 0; keys = { l: false, r: false }; score = 0; lives = 3; buildWorld(); running = true; updateHud(); loop(); };
+
+      const kd = (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a") { e.preventDefault(); keys.l = true; }
+        if (e.key === "ArrowRight" || e.key === "d") { e.preventDefault(); keys.r = true; }
+        if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); jump(); }
+        if (e.key === "Shift") dash();
+      };
+      const ku = (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a") keys.l = false;
+        if (e.key === "ArrowRight" || e.key === "d") keys.r = false;
+      };
+      runCleanups();
+      document.addEventListener("keydown", kd); document.addEventListener("keyup", ku);
+      onClean(() => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku); });
+
+      box.querySelectorAll("[data-hl]").forEach((b) => {
+        const k = b.getAttribute("data-hl");
+        b.addEventListener("pointerdown", () => { keys[k] = true; });
+        b.addEventListener("pointerup", () => { keys[k] = false; });
+        b.addEventListener("pointerleave", () => { keys[k] = false; });
+      });
+      box.querySelector("[data-jmp]")?.addEventListener("click", jump);
+      box.querySelector("[data-dash]")?.addEventListener("click", dash);
+      box.querySelector("[data-rst]")?.addEventListener("click", start);
+      draw();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 3. BLOCK STACK (Classic Tetris with Ghost Preview!)
+  // =========================================================
+  function mountTetris(g) {
+    const box = stage();
+    const W = 10, H = 18, S = 20;
+    const SHAPES = [
+      { c: "#38bdf8", m: [[1,1,1,1]] },
+      { c: "#fde047", m: [[1,1],[1,1]] },
+      { c: "#a855f7", m: [[0,1,0],[1,1,1]] },
+      { c: "#22c55e", m: [[0,1,1],[1,1,0]] },
+      { c: "#ef4444", m: [[1,1,0],[0,1,1]] },
+      { c: "#3b82f6", m: [[1,0,0],[1,1,1]] },
+      { c: "#f97316", m: [[0,0,1],[1,1,1]] },
+    ];
+    let board = Array.from({ length: H }, () => Array(W).fill(""));
+    let cur = null, timer = 0, running = false, score = 0, lines = 0;
+    const spawn = () => { const s = SHAPES[rand(0, SHAPES.length - 1)]; cur = { x: 3, y: 0, m: s.m.map((r) => r.slice()), c: s.c }; };
+    const hit = (nx, ny, m) => m.some((row, ry) => row.some((v, rx) => v && (nx + rx < 0 || nx + rx >= W || ny + ry >= H || (ny + ry >= 0 && board[ny + ry][nx + rx]))));
+    const rotate = (m) => m[0].map((_, i) => m.map((r) => r[i]).reverse());
+
+    function render(msg = tr("Stack falling blocks & clear full rows! Ghost shadow shows landing.", "رتّب المكعبات الهابطة وامسح الصفوف الكاملة!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("LINES", "صفوف"), val: lines }, { label: tr("BEST", "الأفضل"), val: getBest("rg_tetris_best") }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap" style="max-width:220px"><canvas class="pro-canvas" id="rgCvs" width="${W*S}" height="${H*S}"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl" data-t="l">◀</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-t="rot">↻</button>
+            <button type="button" class="rg-ctrl" data-t="r">▶</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-t="drop">▼</button>
+            <button type="button" class="rg-ctrl" data-start>${esc(tr("Start", "ابدأ"))}</button>
+          </div>
+        </div>
+      `;
+      const ctx = box.querySelector("#rgCvs").getContext("2d");
+      const hud = () => {
+        const s = box.querySelectorAll(".pro-stat strong");
+        if (s[0]) s[0].textContent = String(score);
+        if (s[1]) s[1].textContent = String(lines);
+        if (s[2]) s[2].textContent = String(getBest("rg_tetris_best"));
+      };
+      const draw = () => {
+        ctx.fillStyle = "#061522"; ctx.fillRect(0, 0, W * S, H * S);
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
+        for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+          ctx.strokeRect(c * S, r * S, S, S);
+          if (board[r][c]) { ctx.fillStyle = board[r][c]; ctx.fillRect(c * S + 1, r * S + 1, S - 2, S - 2); }
+        }
+        if (cur) {
+          // Ghost shadow
+          let gy = cur.y; while (!hit(cur.x, gy + 1, cur.m)) gy += 1;
+          ctx.fillStyle = "rgba(255,255,255,0.16)";
+          cur.m.forEach((row, ry) => row.forEach((v, rx) => { if (v) ctx.fillRect((cur.x + rx) * S + 1, (gy + ry) * S + 1, S - 2, S - 2); }));
+          ctx.fillStyle = cur.c;
+          cur.m.forEach((row, ry) => row.forEach((v, rx) => { if (v) ctx.fillRect((cur.x + rx) * S + 1, (cur.y + ry) * S + 1, S - 2, S - 2); }));
+        }
+      };
+      const lock = () => {
+        cur.m.forEach((row, ry) => row.forEach((v, rx) => { if (v && cur.y + ry >= 0) board[cur.y + ry][cur.x + rx] = cur.c; }));
+        let cleared = 0;
+        for (let r = H - 1; r >= 0; r--) {
+          if (board[r].every(Boolean)) { board.splice(r, 1); board.unshift(Array(W).fill("")); cleared++; r++; }
+        }
+        if (cleared) { lines += cleared; score += cleared * 100; setBest("rg_tetris_best", score); sfx.ring(); hud(); }
+        else sfx.hit();
+        spawn();
+        if (hit(cur.x, cur.y, cur.m)) { running = false; clearInterval(timer); sfx.zap(); render(tr(`Stacked out! Score: ${score}`, `امتلأت الشاشة! النتيجة: ${score}`)); }
+      };
+      const tickStep = () => { if (!running) return; if (!hit(cur.x, cur.y + 1, cur.m)) cur.y += 1; else lock(); draw(); };
+      const act = (cmd) => {
+        if (!running || !cur) return;
+        if (cmd === "l" && !hit(cur.x - 1, cur.y, cur.m)) cur.x -= 1;
+        if (cmd === "r" && !hit(cur.x + 1, cur.y, cur.m)) cur.x += 1;
+        if (cmd === "rot") { const rm = rotate(cur.m); if (!hit(cur.x, cur.y, rm)) cur.m = rm; }
+        if (cmd === "drop") { while (!hit(cur.x, cur.y + 1, cur.m)) cur.y += 1; lock(); }
+        draw();
+      };
+      const kd = (e) => {
+        if (e.key === "ArrowLeft") { e.preventDefault(); act("l"); }
+        if (e.key === "ArrowRight") { e.preventDefault(); act("r"); }
+        if (e.key === "ArrowUp") { e.preventDefault(); act("rot"); }
+        if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); act("drop"); }
+      };
+      runCleanups(); document.addEventListener("keydown", kd);
+      onClean(() => { running = false; clearInterval(timer); document.removeEventListener("keydown", kd); });
+      box.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => act(b.getAttribute("data-t"))));
+      box.querySelector("[data-start]")?.addEventListener("click", () => {
+        clearInterval(timer); board = Array.from({ length: H }, () => Array(W).fill("")); score = 0; lines = 0; spawn(); running = true; hud();
+        timer = setInterval(tickStep, 520); draw();
+      });
+      if (!cur) spawn();
+      draw();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 4. RIVER CROSSING (Classic Frogger!)
+  // =========================================================
+  function mountFrogger(g) {
+    const box = stage();
+    const C = 44;
+    let raf = 0, running = false, score = 0, lives = 3, fx = 5, fy = 7;
+    let lanes = [
+      { y: 1, type: "log", sp: 1.4, objs: [40, 220, 390], w: 96 },
+      { y: 2, type: "log", sp: -1.8, objs: [90, 300], w: 112 },
+      { y: 3, type: "log", sp: 1.2, objs: [20, 200, 370], w: 86 },
+      { y: 5, type: "car", sp: 2.3, objs: [30, 240, 420], w: 54 },
+      { y: 6, type: "car", sp: -2.8, objs: [100, 330], w: 72 },
+    ];
+    function render(msg = tr("Hop past traffic & ride moving logs across the river!", "اقفز فوق الطريق واركب الجذوع لعبور النهر!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("LIVES", "قلوب"), val: "♥".repeat(lives) }, { label: tr("BEST", "الأفضل"), val: getBest("rg_frog_best") }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap" style="max-width:484px"><canvas class="pro-canvas" id="rgCvs" width="484" height="352"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl" data-f="l">◀</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-f="u">▲</button>
+            <button type="button" class="rg-ctrl" data-f="d">▼</button>
+            <button type="button" class="rg-ctrl" data-f="r">▶</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-start>${esc(tr("Play", "ابدأ"))}</button>
+          </div>
+        </div>
+      `;
+      const ctx = box.querySelector("#rgCvs").getContext("2d");
+      const hud = () => {
+        const s = box.querySelectorAll(".pro-stat strong");
+        if (s[0]) s[0].textContent = String(score);
+        if (s[1]) s[1].textContent = "♥".repeat(Math.max(0, lives));
+        if (s[2]) s[2].textContent = String(getBest("rg_frog_best"));
+      };
+      const resetFrog = () => { fx = 5; fy = 7; };
+      const draw = () => {
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(0, 0, 484, C); // Goal bank
+        ctx.fillStyle = "#0284c7"; ctx.fillRect(0, C, 484, C * 3); // River
+        ctx.fillStyle = "#15803d"; ctx.fillRect(0, C * 4, 484, C); // Median
+        ctx.fillStyle = "#334155"; ctx.fillRect(0, C * 5, 484, C * 2); // Road
+        ctx.fillStyle = "#15803d"; ctx.fillRect(0, C * 7, 484, C); // Start
+        // Goal lily pads
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(60 + i * 120, 22, 16, 0, Math.PI * 2); ctx.fill();
+        }
+        // Moving logs / cars
+        for (const ln of lanes) {
+          for (const ox of ln.objs) {
+            ctx.fillStyle = ln.type === "log" ? "#92400e" : (ln.sp > 0 ? "#ef4444" : "#f59e0b");
+            ctx.beginPath(); ctx.roundRect(ox, ln.y * C + 7, ln.w, 30, 8); ctx.fill();
+          }
+        }
+        // Frog
+        const px = fx * C + 22, py = fy * C + 22;
+        ctx.fillStyle = "#4ade80"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#103630"; ctx.beginPath(); ctx.arc(px - 5, py - 5, 3, 0, Math.PI * 2); ctx.arc(px + 5, py - 5, 3, 0, Math.PI * 2); ctx.fill();
+      };
+      const loop = () => {
+        if (!running) return;
+        for (const ln of lanes) {
+          ln.objs = ln.objs.map((x) => {
+            let nx = x + ln.sp;
+            if (nx > 500) nx = -ln.w;
+            if (nx < -ln.w) nx = 500;
+            return nx;
+          });
+        }
+        const fpx = fx * C + 22;
+        const ln = lanes.find((l) => l.y === fy);
+        if (ln) {
+          if (ln.type === "car") {
+            if (ln.objs.some((x) => fpx + 10 > x && fpx - 10 < x + ln.w)) {
+              lives -= 1; sfx.zap(); resetFrog(); hud();
+              if (lives <= 0) { running = false; render(tr(`Squished! Score: ${score}`, `انتهت المحاولات! النتيجة: ${score}`)); return; }
+            }
+          } else {
+            const onLog = ln.objs.some((x) => fpx > x - 6 && fpx < x + ln.w + 6);
+            if (!onLog) {
+              lives -= 1; sfx.zap(); resetFrog(); hud();
+              if (lives <= 0) { running = false; render(tr(`Splash! Score: ${score}`, `سقطت في النهر! النتيجة: ${score}`)); return; }
+            } else {
+              fx = clamp(fx + ln.sp / C, 0, 10);
+            }
+          }
+        }
+        draw(); raf = requestAnimationFrame(loop);
+      };
+      const move = (d) => {
+        if (!running) return;
+        if (d === "u") fy = Math.max(0, fy - 1);
+        if (d === "d") fy = Math.min(7, fy + 1);
+        if (d === "l") fx = Math.max(0, fx - 1);
+        if (d === "r") fx = Math.min(10, fx + 1);
+        sfx.jump();
+        if (fy === 0) { score += 100; setBest("rg_frog_best", score); sfx.win(); resetFrog(); hud(); }
+      };
+      const kd = (e) => {
+        if (e.key === "ArrowUp") { e.preventDefault(); move("u"); }
+        if (e.key === "ArrowDown") { e.preventDefault(); move("d"); }
+        if (e.key === "ArrowLeft") move("l");
+        if (e.key === "ArrowRight") move("r");
+      };
+      runCleanups(); document.addEventListener("keydown", kd);
+      onClean(() => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); });
+      box.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => move(b.getAttribute("data-f"))));
+      box.querySelector("[data-start]")?.addEventListener("click", () => { cancelAnimationFrame(raf); score = 0; lives = 3; resetFrog(); running = true; hud(); loop(); });
+      draw();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 5. MAZE CHOMP (Classic Pac-Maze!)
+  // =========================================================
+  function mountPacman(g) {
+    const box = stage();
+    const MAP_RAW = [
+      "###########",
+      "#o...#...o#",
+      "#.##.#.##.#",
+      "#.........#",
+      "#.#.###.#.#",
+      "#....#....#",
+      "#.##...##.#",
+      "#o...#...o#",
+      "###########",
+    ];
+    const H = MAP_RAW.length, W = MAP_RAW[0].length, S = 34;
+    let map = [], px = 5, py = 6, dx = 0, dy = 0, ndx = 0, ndy = 0, score = 0, fright = 0, timer = 0, running = false, chomp = 0;
+    let ghosts = [];
+
+    function resetMap() {
+      map = MAP_RAW.map((r) => r.split(""));
+      px = 5; py = 6; dx = 0; dy = 0; ndx = 0; ndy = 0; fright = 0;
+      ghosts = [{ x: 1, y: 1, c: "#fb7185" }, { x: 9, y: 1, c: "#38bdf8" }, { x: 5, y: 3, c: "#c084fc" }];
+    }
+    const wall = (x, y) => y < 0 || y >= H || x < 0 || x >= W || map[y][x] === "#";
+
+    function render(msg = tr("Chomp all pellets, grab glowing orbs & dodge 3 ghosts!", "التهم جميع النقاط واهرب من الأشباح!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("BEST", "الأفضل"), val: getBest("rg_pac_best") }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap" style="max-width:390px"><canvas class="pro-canvas" id="rgCvs" width="${W*S}" height="${H*S}"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl" data-p="-1,0">◀</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-p="0,-1">▲</button>
+            <button type="button" class="rg-ctrl" data-p="0,1">▼</button>
+            <button type="button" class="rg-ctrl" data-p="1,0">▶</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-start>${esc(tr("Start", "ابدأ"))}</button>
+          </div>
+        </div>
+      `;
+      const ctx = box.querySelector("#rgCvs").getContext("2d");
+      if (!map.length) resetMap();
+      const hud = () => {
+        const s = box.querySelectorAll(".pro-stat strong");
+        if (s[0]) s[0].textContent = String(score);
+        if (s[1]) s[1].textContent = String(getBest("rg_pac_best"));
+      };
+      const draw = () => {
+        ctx.fillStyle = "#050b18"; ctx.fillRect(0, 0, W * S, H * S);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const ch = map[y][x];
+          if (ch === "#") { ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x * S + 3, y * S + 3, S - 6, S - 6); }
+          if (ch === ".") { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, 3.5, 0, Math.PI * 2); ctx.fill(); }
+          if (ch === "o") { ctx.fillStyle = "#5eead4"; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, 7.5, 0, Math.PI * 2); ctx.fill(); }
+        }
+        // Ghosts
+        for (const gh of ghosts) {
+          const gx = gh.x * S + S / 2, gy = gh.y * S + S / 2;
+          ctx.fillStyle = fright > 0 ? "#2563eb" : gh.c;
+          ctx.beginPath(); ctx.arc(gx, gy, 11, Math.PI, 0); ctx.lineTo(gx + 11, gy + 11); ctx.lineTo(gx - 11, gy + 11); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(gx - 4, gy - 2, 3, 0, Math.PI * 2); ctx.arc(gx + 4, gy - 2, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        // Hero Chomp
+        const hx = px * S + S / 2, hy = py * S + S / 2;
+        const ang = dx === -1 ? Math.PI : dy === -1 ? -Math.PI / 2 : dy === 1 ? Math.PI / 2 : 0;
+        const mouth = chomp % 2 === 0 ? 0.5 : 0.1;
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.arc(hx, hy, 12, ang + mouth, ang + Math.PI * 2 - mouth); ctx.closePath(); ctx.fill();
+      };
+      const step = () => {
+        if (!running) return;
+        chomp += 1;
+        if (!wall(px + ndx, py + ndy)) { dx = ndx; dy = ndy; }
+        if (!wall(px + dx, py + dy)) { px += dx; py += dy; }
+        const cell = map[py][px];
+        if (cell === ".") { map[py][px] = " "; score += 10; sfx.click(); }
+        if (cell === "o") { map[py][px] = " "; score += 50; fright = 20; sfx.ring(); }
+        if (fright > 0) fright -= 1;
+        for (const gh of ghosts) {
+          const opts = [[1,0],[-1,0],[0,1],[0,-1]].filter(([ax, ay]) => !wall(gh.x + ax, gh.y + ay));
+          if (opts.length) {
+            opts.sort((a, b) => Math.hypot(gh.x + a[0] - px, gh.y + a[1] - py) - Math.hypot(gh.x + b[0] - px, gh.y + b[1] - py));
+            const pickMove = (fright > 0 || Math.random() < 0.45) ? opts[rand(0, opts.length - 1)] : opts[0];
+            gh.x += pickMove[0]; gh.y += pickMove[1];
+          }
+          if (gh.x === px && gh.y === py) {
+            if (fright > 0) { score += 100; gh.x = 5; gh.y = 3; sfx.pop(); }
+            else { running = false; clearInterval(timer); sfx.zap(); setBest("rg_pac_best", score); render(tr(`Caught by a ghost! Score: ${score}`, `أمسك بك الشبح! النتيجة: ${score}`)); return; }
+          }
+        }
+        setBest("rg_pac_best", score); hud();
+        if (!map.some((r) => r.includes(".") || r.includes("o"))) {
+          running = false; clearInterval(timer); sfx.win(); render(tr(`Maze cleared! Score: ${score}`, `أنهيت المتاهة! النتيجة: ${score}`)); return;
+        }
+        draw();
+      };
+      const kd = (e) => {
+        if (e.key === "ArrowLeft") { ndx = -1; ndy = 0; }
+        if (e.key === "ArrowRight") { ndx = 1; ndy = 0; }
+        if (e.key === "ArrowUp") { e.preventDefault(); ndx = 0; ndy = -1; }
+        if (e.key === "ArrowDown") { e.preventDefault(); ndx = 0; ndy = 1; }
+      };
+      runCleanups(); document.addEventListener("keydown", kd);
+      onClean(() => { running = false; clearInterval(timer); document.removeEventListener("keydown", kd); });
+      box.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => { [ndx, ndy] = b.getAttribute("data-p").split(",").map(Number); }));
+      box.querySelector("[data-start]")?.addEventListener("click", () => { clearInterval(timer); score = 0; resetMap(); running = true; hud(); timer = setInterval(step, 260); draw(); });
+      draw();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 6. ASTRO DRIFT (Classic Vector Asteroids!)
+  // =========================================================
+  function mountAsteroids(g) {
+    const box = stage();
+    let raf = 0, running = false, score = 0, ship = { x: 260, y: 150, a: -Math.PI / 2, vx: 0, vy: 0 };
+    let bullets = [], rocks = [], keys = { l: false, r: false, th: false };
+    const spawnRocks = () => {
+      rocks = Array.from({ length: 5 }, () => {
+        let x = 260, y = 150;
+        for (let tries = 0; tries < 20 && Math.hypot(x - 260, y - 150) < 95; tries++) {
+          x = rand(24, 496); y = rand(24, 276);
+        }
+        return { x, y, r: 24, vx: (Math.random() - 0.5) * 2.4, vy: (Math.random() - 0.5) * 2.4 };
+      });
+    };
+
+    function render(msg = tr("Rotate, thrust & blast drifting asteroids!", "دوّر السفينة وانطلق ودمّر النيازك!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("BEST", "الأفضل"), val: getBest("rg_ast_best") }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="520" height="300"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl" data-ak="l">↺</button>
+            <button type="button" class="rg-ctrl" data-ak="r">↻</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-ak="th">▲</button>
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-fire>${esc(tr("FIRE", "إطلاق"))}</button>
+            <button type="button" class="rg-ctrl" data-start>${esc(tr("Launch", "ابدأ"))}</button>
+          </div>
+        </div>
+      `;
+      const ctx = box.querySelector("#rgCvs").getContext("2d");
+      if (!rocks.length) spawnRocks();
+      const fire = () => { if (running) { bullets.push({ x: ship.x, y: ship.y, vx: Math.cos(ship.a) * 7, vy: Math.sin(ship.a) * 7, l: 45 }); sfx.pop(); } };
+      const draw = () => {
+        ctx.fillStyle = "#030712"; ctx.fillRect(0, 0, 520, 300);
+        // Rocks
+        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2.5;
+        for (const rk of rocks) { ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.stroke(); }
+        // Bullets
+        ctx.fillStyle = "#fde047"; for (const b of bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill(); }
+        // Ship
+        ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a);
+        ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-12, -10); ctx.lineTo(-8, 0); ctx.lineTo(-12, 10); ctx.closePath(); ctx.stroke();
+        if (keys.th) { ctx.strokeStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(-20, 0); ctx.lineTo(-10, 4); ctx.stroke(); }
+        ctx.restore();
+      };
+      const loop = () => {
+        if (!running) return;
+        if (keys.l) ship.a -= 0.08; if (keys.r) ship.a += 0.08;
+        if (keys.th) { ship.vx += Math.cos(ship.a) * 0.14; ship.vy += Math.sin(ship.a) * 0.14; }
+        ship.vx *= 0.99; ship.vy *= 0.99;
+        ship.x = (ship.x + ship.vx + 520) % 520; ship.y = (ship.y + ship.vy + 300) % 300;
+        bullets.forEach((b) => { b.x = (b.x + b.vx + 520) % 520; b.y = (b.y + b.vy + 300) % 300; b.l -= 1; });
+        bullets = bullets.filter((b) => b.l > 0);
+        const addRocks = [];
+        for (const rk of rocks) {
+          rk.x = (rk.x + rk.vx + 520) % 520; rk.y = (rk.y + rk.vy + 300) % 300;
+          for (const b of bullets) {
+            if (Math.hypot(b.x - rk.x, b.y - rk.y) < rk.r + 3) {
+              rk.dead = true; b.l = 0; score += 10; setBest("rg_ast_best", score); sfx.ring();
+              if (rk.r > 14) { addRocks.push({ x: rk.x, y: rk.y, r: rk.r / 2, vx: -rk.vy, vy: rk.vx }); addRocks.push({ x: rk.x, y: rk.y, r: rk.r / 2, vx: rk.vy, vy: -rk.vx }); }
+              const s = box.querySelectorAll(".pro-stat strong"); if (s[0]) s[0].textContent = String(score);
+              break;
+            }
+          }
+          if (!rk.dead && Math.hypot(ship.x - rk.x, ship.y - rk.y) < rk.r + 10) {
+            running = false; sfx.zap(); render(tr(`Hull hit! Final score: ${score}`, `تحطمت السفينة! النتيجة: ${score}`)); return;
+          }
+        }
+        rocks = [...rocks.filter((r) => !r.dead), ...addRocks];
+        if (!rocks.length) spawnRocks();
+        draw(); raf = requestAnimationFrame(loop);
+      };
+      const kd = (e) => {
+        if (e.key === "ArrowLeft") keys.l = true;
+        if (e.key === "ArrowRight") keys.r = true;
+        if (e.key === "ArrowUp") { e.preventDefault(); keys.th = true; }
+        if (e.key === " ") { e.preventDefault(); fire(); }
+      };
+      const ku = (e) => { if (e.key === "ArrowLeft") keys.l = false; if (e.key === "ArrowRight") keys.r = false; if (e.key === "ArrowUp") keys.th = false; };
+      runCleanups(); document.addEventListener("keydown", kd); document.addEventListener("keyup", ku);
+      onClean(() => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku); });
+      box.querySelectorAll("[data-ak]").forEach((b) => {
+        const k = b.getAttribute("data-ak");
+        b.addEventListener("pointerdown", () => { keys[k] = true; });
+        b.addEventListener("pointerup", () => { keys[k] = false; });
+        b.addEventListener("pointerleave", () => { keys[k] = false; });
+      });
+      box.querySelector("[data-fire]")?.addEventListener("click", fire);
+      box.querySelector("[data-start]")?.addEventListener("click", () => {
+        cancelAnimationFrame(raf); score = 0; ship = { x: 260, y: 150, a: -Math.PI / 2, vx: 0, vy: 0 }; bullets = []; keys = { l: false, r: false, th: false }; spawnRocks();
+        const s = box.querySelectorAll(".pro-stat strong"); if (s[0]) s[0].textContent = "0"; if (s[1]) s[1].textContent = String(getBest("rg_ast_best"));
+        running = true; loop();
+      });
+      draw();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 7. CODEBOT FACTORY (Program Commands & Watch Bot Move!)
+  // =========================================================
+  function mountCodeBot(g) {
+    const box = stage();
+    const LEVELS = [
+      { grid: [".....", ".###.", ".S.G.", "....."], start: [1, 2, 0], goal: [3, 2], note: { en: "Move FWD twice to charge the bot!", ar: "تقدّم مرتين للوصول إلى منصة الشحن!" } },
+      { grid: [".....", "...G.", ".S#..", "....."], start: [1, 2, 0], goal: [3, 1], note: { en: "Turn around the wall to reach the green pad.", ar: "الْتَفّ حول الجدار للوصول للهدف!" } },
+      { grid: ["..#.G", ".#...", "S...#", "....."], start: [0, 2, 0], goal: [4, 0], note: { en: "Use FWD, LEFT/RIGHT, or JUMP over walls!", ar: "استخدم الأوامر والقفز لتصل للمنصة!" } },
+    ];
+    let lvl = 0, queue = [], bot = { x: 1, y: 2, d: 0 }, timer = 0, execIdx = -1, msg = "";
+    const DIRS = [[1,0],[0,1],[-1,0],[0,-1]]; // E, S, W, N
+    const load = (i) => {
+      lvl = i % LEVELS.length;
+      const lv = LEVELS[lvl];
+      bot = { x: lv.start[0], y: lv.start[1], d: lv.start[2] };
+      queue = []; execIdx = -1; msg = lv.note[getLang()]; render();
+    };
+    const render = () => {
+      const lv = LEVELS[lvl], H = lv.grid.length, W = lv.grid[0].length, S = 56;
+      const qHtml = queue.length
+        ? queue.map((c, i) => `<button type="button" class="rg-chip ${execIdx === i ? "is-active" : ""}" data-rm="${i}">${c}</button>`).join("")
+        : `<span class="opacity-60 text-xs">${esc(tr("Tap commands below to build your program...", "اضغط الأوامر لبناء برنامجك..."))}</span>`;
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("FLOOR", "المرحلة"), val: `${lvl + 1}/${LEVELS.length}` }, { label: tr("STEPS", "الأوامر"), val: queue.length }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap" style="max-width:${W * S}px"><canvas class="pro-canvas" id="rgCvs" width="${W * S}" height="${H * S}"></canvas></div>
+          <div class="rg-queue" dir="ltr">${qHtml}</div>
+          ${msgHtml("info", msg)}
+          <div class="rg-palette">
+            <button type="button" class="rg-tool" data-add="FWD">↑ FWD</button>
+            <button type="button" class="rg-tool" data-add="LEFT">↺ LEFT</button>
+            <button type="button" class="rg-tool" data-add="RIGHT">↻ RIGHT</button>
+            <button type="button" class="rg-tool" data-add="JUMP">⤴ JUMP</button>
+          </div>
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-run>▶ ${esc(tr("RUN BOT", "تشغيل الروبوت"))}</button>
+            <button type="button" class="rg-ctrl" data-clr>${esc(tr("Clear", "مسح"))}</button>
+            <button type="button" class="rg-ctrl rg-ctrl--teal" data-nxt>${esc(tr("Next Floor", "التالي"))}</button>
+          </div>
+        </div>
+      `;
+      const ctx = box.querySelector("#rgCvs").getContext("2d");
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const ch = lv.grid[y][x];
+        ctx.fillStyle = ch === "#" ? "#334155" : ch === "G" ? "#16a34a" : "#0b1f29";
+        ctx.fillRect(x * S + 2, y * S + 2, S - 4, S - 4);
+        if (ch === "G") { ctx.fillStyle = "#fde047"; ctx.font = "900 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡", x * S + S / 2, y * S + S / 2 + 6); }
+      }
+      const bx = bot.x * S + S / 2, by = bot.y * S + S / 2;
+      ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx, by, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const [dx, dy] = DIRS[bot.d];
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(bx + dx * 10, by + dy * 10, 5, 0, Math.PI * 2); ctx.fill();
+
+      box.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => { if (queue.length < 12) { queue.push(b.getAttribute("data-add")); sfx.click(); render(); } }));
+      box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { queue.splice(Number(b.getAttribute("data-rm")), 1); render(); }));
+      box.querySelector("[data-clr]")?.addEventListener("click", () => { clearInterval(timer); load(lvl); });
+      box.querySelector("[data-nxt]")?.addEventListener("click", () => { clearInterval(timer); load(lvl + 1); });
+      box.querySelector("[data-run]")?.addEventListener("click", () => {
+        clearInterval(timer);
+        bot = { x: lv.start[0], y: lv.start[1], d: lv.start[2] };
+        execIdx = -1;
+        let i = 0;
+        timer = setInterval(() => {
+          if (i >= queue.length) {
+            clearInterval(timer);
+            if (bot.x === lv.goal[0] && bot.y === lv.goal[1]) { setBest("rg_bot_wins", getBest("rg_bot_wins") + 1); sfx.win(); msg = tr("🎉 Goal reached! Bot fully charged!", "🎉 وصل الروبوت إلى منصة الشحن!"); }
+            else { sfx.zap(); msg = tr("Almost! Adjust your program and run again.", "اقتربت! عدّل الأوامر وأعد التشغيل."); }
+            render(); return;
+          }
+          execIdx = i; const cmd = queue[i]; i += 1;
+          if (cmd === "LEFT") bot.d = (bot.d + 3) % 4;
+          else if (cmd === "RIGHT") bot.d = (bot.d + 1) % 4;
+          else if (cmd === "FWD" || cmd === "JUMP") {
+            const stepLen = cmd === "JUMP" ? 2 : 1;
+            const nx = bot.x + DIRS[bot.d][0] * stepLen, ny = bot.y + DIRS[bot.d][1] * stepLen;
+            if (ny >= 0 && ny < H && nx >= 0 && nx < W && lv.grid[ny][nx] !== "#") { bot.x = nx; bot.y = ny; sfx.click(); }
+            else { sfx.zap(); }
+          }
+          render();
+        }, 420);
+      });
+    }
+    runCleanups(); onClean(() => clearInterval(timer));
+    load(0);
+  }
+
+  // =========================================================
+  // 8. CRITICAL PATH BUILDER (Interactive Animated PM Gantt!)
+  // =========================================================
+  function mountGanttSim(g) {
+    const box = stage();
+    const TOTAL = 16;
+    const TASKS = [
+      { id: "perm", name: { en: "Permit", ar: "التصريح" }, dur: 3, dep: null, start: 0 },
+      { id: "exc", name: { en: "Excavation", ar: "الحفر" }, dur: 3, dep: "perm", start: 2 },
+      { id: "fnd", name: { en: "Foundation", ar: "الأساسات" }, dur: 4, dep: "exc", start: 5 },
+      { id: "mep", name: { en: "MEP Rough-in", ar: "التمديدات" }, dur: 3, dep: "fnd", start: 10 },
+      { id: "fin", name: { en: "Handover", ar: "التسليم" }, dur: 3, dep: "mep", start: 12 },
+    ];
+    let tasks = TASKS.map((t) => ({ ...t })), simDay = -1, timer = 0, msg = tr("Shift bars left/right so every dependency flows cleanly & finish by Day 16!", "حرّك الأشرطة حتى لا تتعارض التبعيات ويكتمل المشروع قبل اليوم 16!");
+
+    const checkClashes = () => {
+      const errIds = new Set();
+      let maxEnd = 0;
+      tasks.forEach((t) => {
+        maxEnd = Math.max(maxEnd, t.start + t.dur);
+        if (t.dep) {
+          const p = tasks.find((x) => x.id === t.dep);
+          if (t.start < p.start + p.dur) errIds.add(t.id);
+        }
+      });
+      return { errIds, maxEnd };
+    };
+
+    const render = () => {
+      const { errIds, maxEnd } = checkClashes();
+      const rows = tasks.map((t, idx) => {
+        const leftPct = (t.start / TOTAL) * 100;
+        const wPct = (t.dur / TOTAL) * 100;
+        const isDone = simDay >= t.start + t.dur;
+        const cls = errIds.has(t.id) ? "is-err" : isDone ? "is-done" : "is-crit";
+        return `
+          <div class="rg-gantt-row">
+            <span>${esc(t.name[getLang()])} (${t.dur}d)</span>
+            <div class="rg-gantt-track" dir="ltr">
+              <div class="rg-gantt-bar ${cls}" style="left:${leftPct}%;width:${wPct}%"></div>
+              ${simDay >= 0 ? `<div class="rg-gantt-simline" style="left:${(simDay / TOTAL) * 100}%"></div>` : ""}
+            </div>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="rg-chip" data-gm="${idx},-1">◀</button>
+              <button type="button" class="rg-chip" data-gm="${idx},1">▶</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("FINISH", "الانتهاء"), val: `Day ${maxEnd}` }, { label: tr("TARGET", "الهدف"), val: `Day ${TOTAL}` }, { label: tr("CLASHES", "تعارضات"), val: errIds.size }])}
+        <div class="pro-body">
+          <div class="pro-card"><div class="rg-gantt-list">${rows}</div></div>
+          ${msgHtml(errIds.size ? "bad" : maxEnd <= TOTAL ? "good" : "info", msg)}
+          <div class="rg-pad-row">
+            <button type="button" class="rg-ctrl rg-ctrl--gold" data-sim>▶ ${esc(tr("SIMULATE TIMELINE", "تشغيل الجدول"))}</button>
+            <button type="button" class="rg-ctrl" data-rst>${esc(tr("Reset", "إعادة"))}</button>
+          </div>
+        </div>
+      `;
+      box.querySelectorAll("[data-gm]").forEach((b) => b.addEventListener("click", () => {
+        const [i, d] = b.getAttribute("data-gm").split(",").map(Number);
+        tasks[i].start = clamp(tasks[i].start + d, 0, TOTAL - tasks[i].dur);
+        simDay = -1; sfx.click(); render();
+      }));
+      box.querySelector("[data-rst]")?.addEventListener("click", () => { clearInterval(timer); tasks = TASKS.map((t) => ({ ...t })); simDay = -1; render(); });
+      box.querySelector("[data-sim]")?.addEventListener("click", () => {
+        clearInterval(timer); simDay = 0;
+        const { errIds: e2, maxEnd: me } = checkClashes();
+        timer = setInterval(() => {
+          simDay += 1;
+          if (simDay >= TOTAL) {
+            clearInterval(timer);
+            if (e2.size === 0 && me <= TOTAL) { setBest("rg_pm_wins", getBest("rg_pm_wins") + 1); sfx.win(); msg = tr("🎉 Project Delivered On Time with ZERO clashes!", "🎉 تم تسليم المشروع في موعده دون أي تعارض!"); }
+            else { sfx.zap(); msg = tr(`⚠️ Fix red dependency clashes or shorten finish (${me}d > ${TOTAL}d)!`, `⚠️ عالج التعارضات الحمراء أو اضغط المدة (${me}d)!`); }
+          }
+          render();
+        }, 160);
+      });
+    };
+    runCleanups(); onClean(() => clearInterval(timer));
+    render();
+  }
+
+  // =========================================================
+  // 9. BUBBLE CANNON (Aim, Bounce & Match 3!)
+  // =========================================================
+  function mountBubbles(g) {
+    const box = stage();
+    const COLS = ["#ef4444", "#fde047", "#38bdf8", "#22c55e"];
+    let raf = 0, aim = -Math.PI / 2, shot = null, score = 0, grid = [], nextCol = COLS[0];
+    const R = 18;
+    const init = () => {
+      grid = [];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) {
+        grid.push({ x: 34 + c * 42 + (r % 2) * 18, y: 30 + r * 34, c: COLS[rand(0, 3)] });
+      }
+      nextCol = COLS[rand(0, 3)]; shot = null;
+    };
+    function render(msg = tr("Aim with mouse/touch & tap to shoot! Pop matching colors!", "صوّب بالماوس أو الإصبع وأطلق لفرقعة الألوان المتشابهة!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("LEFT", "المتبقي"), val: grid.length }, { label: tr("BEST", "الأفضل"), val: getBest("rg_bub_best") }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="520" height="320"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row"><button type="button" class="rg-ctrl rg-ctrl--gold" data-rst>${esc(tr("New Wall", "لوحة جديدة"))}</button></div>
+        </div>
+      `;
+      const cvs = box.querySelector("#rgCvs"), ctx = cvs.getContext("2d");
+      if (!grid.length) init();
+      const hud = () => { const s = box.querySelectorAll(".pro-stat strong"); if (s[0]) s[0].textContent = String(score); if (s[1]) s[1].textContent = String(grid.length); if (s[2]) s[2].textContent = String(getBest("rg_bub_best")); };
+      const draw = () => {
+        ctx.fillStyle = "#081c2e"; ctx.fillRect(0, 0, 520, 320);
+        // Aim guide
+        ctx.strokeStyle = "rgba(253,224,71,0.5)"; ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.moveTo(260, 294); ctx.lineTo(260 + Math.cos(aim) * 180, 294 + Math.sin(aim) * 180); ctx.stroke(); ctx.setLineDash([]);
+        for (const b of grid) {
+          ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.arc(b.x - 5, b.y - 5, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (shot) { ctx.fillStyle = shot.c; ctx.beginPath(); ctx.arc(shot.x, shot.y, R, 0, Math.PI * 2); ctx.fill(); }
+        // Cannon bubble
+        ctx.fillStyle = nextCol; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(260, 294, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      };
+      const loop = () => {
+        if (shot) {
+          shot.x += shot.vx; shot.y += shot.vy;
+          if (shot.x < R || shot.x > 520 - R) shot.vx *= -1;
+          const hitB = grid.some((b) => Math.hypot(b.x - shot.x, b.y - shot.y) < R * 1.9);
+          if (hitB || shot.y < R + 4) {
+            const snapped = { x: shot.x, y: shot.y, c: shot.c };
+            grid.push(snapped);
+            // BFS pop same color
+            const q = [snapped], same = new Set([snapped]);
+            while (q.length) {
+              const cur = q.shift();
+              for (const b of grid) {
+                if (!same.has(b) && b.c === snapped.c && Math.hypot(b.x - cur.x, b.y - cur.y) < R * 2.55) { same.add(b); q.push(b); }
+              }
+            }
+            if (same.size >= 3) { grid = grid.filter((b) => !same.has(b)); score += same.size * 10; setBest("rg_bub_best", score); sfx.ring(); }
+            else sfx.click();
+            shot = null; nextCol = COLS[rand(0, 3)]; hud();
+            if (!grid.length) { sfx.win(); init(); }
+          }
+        }
+        draw(); raf = requestAnimationFrame(loop);
+      };
+      const aimAt = (cx, cy) => {
+        const r = cvs.getBoundingClientRect();
+        const x = ((cx - r.left) / r.width) * 520, y = ((cy - r.top) / r.height) * 320;
+        aim = clamp(Math.atan2(y - 294, x - 260), -Math.PI + 0.18, -0.18);
+      };
+      cvs.addEventListener("pointermove", (e) => aimAt(e.clientX, e.clientY));
+      cvs.addEventListener("pointerdown", (e) => {
+        aimAt(e.clientX, e.clientY);
+        if (!shot) { shot = { x: 260, y: 294, vx: Math.cos(aim) * 9, vy: Math.sin(aim) * 9, c: nextCol }; sfx.pop(); }
+      });
+      box.querySelector("[data-rst]")?.addEventListener("click", () => { init(); score = 0; hud(); });
+      runCleanups(); onClean(() => cancelAnimationFrame(raf));
+      loop();
+    }
+    render();
+  }
+
+  // =========================================================
+  // 10. NEON AIR HOCKEY (Real Physics Table!)
+  // =========================================================
+  function mountAirHockey(g) {
+    const box = stage();
+    let raf = 0, running = false, ps = 0, as = 0;
+    let p = { x: 80, y: 150 }, ai = { x: 440, y: 150 }, pk = { x: 260, y: 150, vx: 4, vy: 2 }, trail = [];
+    function render(msg = tr("Drag your striker! First to 5 goals wins!", "حرّك مضربك! أول من يسجّل 5 أهداف يفوز!")) {
+      box.innerHTML = `
+        ${headHtml(g, [{ label: tr("YOU", "أنت"), val: ps }, { label: "CPU", val: as }])}
+        <div class="pro-body">
+          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="520" height="300"></canvas></div>
+          ${msgHtml("info", msg)}
+          <div class="rg-pad-row"><button type="button" class="rg-ctrl rg-ctrl--gold" data-start>${esc(tr("Start Match", "ابدأ المباراة"))}</button></div>
+        </div>
+      `;
+      const cvs = box.querySelector("#rgCvs"), ctx = cvs.getContext("2d");
+      const hud = () => { const s = box.querySelectorAll(".pro-stat strong"); if (s[0]) s[0].textContent = String(ps); if (s[1]) s[1].textContent = String(as); };
+      const resetPuck = (dir) => { pk = { x: 260, y: 150, vx: 3.5 * dir, vy: (Math.random() - 0.5) * 4 }; trail = []; };
+      const collide = (m) => {
+        const dx = pk.x - m.x, dy = pk.y - m.y, dist = Math.hypot(dx, dy);
+        if (dist < 32 && dist > 0) {
+          const nx = dx / dist, ny = dy / dist;
+          pk.vx = nx * 7.2; pk.vy = ny * 7.2; pk.x = m.x + nx * 33; pk.y = m.y + ny * 33; sfx.hit();
+        }
+      };
+      const draw = () => {
+        ctx.fillStyle = "#061b29"; ctx.fillRect(0, 0, 520, 300);
+        ctx.strokeStyle = "rgba(94,234,212,0.35)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(260, 0); ctx.lineTo(260, 300); ctx.stroke();
+        ctx.beginPath(); ctx.arc(260, 150, 44, 0, Math.PI * 2); ctx.stroke();
+        // Goals
+        ctx.fillStyle = "#fde047"; ctx.fillRect(0, 102, 8, 96);
+        ctx.fillStyle = "#fb7185"; ctx.fillRect(512, 102, 8, 96);
+        // Trail
+        trail.forEach((pt, i) => { ctx.fillStyle = `rgba(255,255,255,${i / 18})`; ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2); ctx.fill(); });
+        // Strikers & Puck
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fb7185"; ctx.beginPath(); ctx.arc(ai.x, ai.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(pk.x, pk.y, 12, 0, Math.PI * 2); ctx.fill();
+      };
+      const loop = () => {
+        if (!running) return;
+        pk.x += pk.vx; pk.y += pk.vy; pk.vx *= 0.996; pk.vy *= 0.996;
+        if (pk.y < 12 || pk.y > 288) { pk.vy *= -1; sfx.hit(); }
+        if (pk.x < 12 && (pk.y < 102 || pk.y > 198)) { pk.vx *= -1; pk.x = 13; }
+        if (pk.x > 508 && (pk.y < 102 || pk.y > 198)) { pk.vx *= -1; pk.x = 507; }
+        ai.y += clamp(pk.y - ai.y, -3.5, 3.5);
+        collide(p); collide(ai);
+        trail.push({ x: pk.x, y: pk.y }); if (trail.length > 10) trail.shift();
+        if (pk.x < 0) { as += 1; sfx.zap(); hud(); resetPuck(1); }
+        if (pk.x > 520) { ps += 1; sfx.ring(); hud(); resetPuck(-1); }
+        if (ps >= 5 || as >= 5) {
+          running = false; if (ps >= 5) { setBest("rg_hk_wins", getBest("rg_hk_wins") + 1); sfx.win(); }
+          render(ps >= 5 ? tr("🎉 Goal Champion! You won!", "🎉 بطل الهوكي — فزت بالمباراة!") : tr("CPU won — rematch!", "فاز الحاسوب — إعادة؟")); return;
+        }
+        draw(); raf = requestAnimationFrame(loop);
+      };
+      const mv = (cx, cy) => {
+        const r = cvs.getBoundingClientRect();
+        p.x = clamp(((cx - r.left) / r.width) * 520, 26, 236);
+        p.y = clamp(((cy - r.top) / r.height) * 300, 26, 274);
+      };
+      cvs.addEventListener("pointermove", (e) => mv(e.clientX, e.clientY));
+      cvs.addEventListener("touchmove", (e) => { e.preventDefault(); if (e.touches[0]) mv(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+      box.querySelector("[data-start]")?.addEventListener("click", () => { cancelAnimationFrame(raf); ps = 0; as = 0; hud(); resetPuck(-1); running = true; loop(); });
+      runCleanups(); onClean(() => { running = false; cancelAnimationFrame(raf); });
+      draw();
+    }
+    render();
+  }
+
+  function launchGame(id) {
+    runCleanups();
+    activeId = id;
+    const g = GAMES.find((x) => x.id === id); if (!g) return;
+    document.querySelectorAll("[data-game-panel]").forEach((p) => { p.hidden = p.getAttribute("data-game-panel") !== "realstage"; });
+    document.querySelectorAll(".arcade-game-tile[data-game]").forEach((t) => {
+      const s = t.getAttribute("data-game") === id;
+      t.classList.toggle("is-selected", s); t.setAttribute("aria-pressed", s ? "true" : "false");
+    });
+
+    switch (id) {
+      case "rg_circuit": mountCircuitLab(g); break;
+      case "rg_sonic": mountEmeraldSprint(g); break;
+      case "rg_tetris": mountTetris(g); break;
+      case "rg_frogger": mountFrogger(g); break;
+      case "rg_pacman": mountPacman(g); break;
+      case "rg_asteroids": mountAsteroids(g); break;
+      case "rg_codebot": mountCodeBot(g); break;
+      case "rg_gantt": mountGanttSim(g); break;
+      case "rg_bubbles": mountBubbles(g); break;
+      case "rg_hockey": mountAirHockey(g); break;
+    }
+    document.getElementById("arcadeStageAnchor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderShelf() {
+    const lang = getLang();
+    const t = document.getElementById("realShelfTitle"), bg = document.getElementById("realShelfBadge");
+    if (t) t.textContent = lang === "ar" ? "ألعاب الأكشن والدوائر وسيجا" : "Action, Circuits & Sega Lab";
+    if (bg) bg.textContent = lang === "ar" ? "10 ألعاب متحركة وتفاعلية" : "10 Animated Games";
+
+    const grid = document.getElementById("realShelfGrid");
+    if (!grid) return;
+    grid.innerHTML = GAMES.map((g) => {
+      const sel = activeId === g.id && !stage()?.hidden;
+      return `<button type="button" class="arcade-game-tile arcade-game-tile--active ${sel ? "is-selected" : ""}" data-game="${g.id}" aria-pressed="${sel ? "true" : "false"}"><span class="rg-tile-icon" aria-hidden="true">${g.icon}</span><span class="arcade-game-tile__body"><span class="arcade-game-tile__title">${esc(g.title[lang])}</span><span class="arcade-game-tile__desc">${esc(g.desc[lang])}</span></span></button>`;
+    }).join("");
+    grid.querySelectorAll("[data-game]").forEach((btn) => btn.addEventListener("click", () => { sfx.click(); launchGame(btn.getAttribute("data-game")); }));
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderShelf();
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest?.(".arcade-game-tile[data-game]");
+      if (!t) return;
+      if (!GAMES.some((x) => x.id === t.getAttribute("data-game"))) { runCleanups(); activeId = null; }
+    });
+    document.getElementById("arcadeLangBtn")?.addEventListener("click", () => {
+      setTimeout(() => { renderShelf(); if (activeId && !stage()?.hidden) launchGame(activeId); }, 35);
+    });
+  });
+})();

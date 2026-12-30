@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>REHAF Arcade — Secret Cartoon Games</title>
   <meta name="description" content="REHAF's secret mini-game arcade starring the cartoon R hero." />
   <meta name="robots" content="noindex, nofollow" />
@@ -19,11 +19,14 @@
   <script defer src="/src/js/carrace.js"></script>
   <script defer src="/src/js/circlerope.js"></script>
   <script defer src="/src/js/duckhunt.js"></script>
+  <script defer src="/src/js/memorygames.js"></script>
+  <script defer src="/src/js/proarcade.js"></script>
+  <script defer src="/src/js/realgames.js"></script>
 </head>
 <body class="arcade-body min-h-screen antialiased">
 
   <header class="arcade-header">
-    <div class="mx-auto max-w-3xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+    <div class="arcade-shell px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
       <a href="/" id="arcadeBackBtn" class="arcade-back-btn">
         <span id="arcadeBackArrow" aria-hidden="true">←</span>
         <span id="arcadeBackText">Home</span>
@@ -50,9 +53,29 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-3xl px-3 sm:px-4 py-4 flex flex-col gap-4">
+  <main class="arcade-shell px-3 sm:px-5 py-4 sm:py-5 flex flex-col gap-5">
 
     <div id="arcadeStageAnchor" aria-hidden="true"></div>
+
+    <!-- Real Animated Interactive Games Stage (Circuit Lab · Sonic · Tetris · Frogger · Pac-Maze · CodeBot · PM Gantt) -->
+    <section id="realArcadeStage" class="arcade-stage-card pro-panel rg-panel" data-game-panel="realstage" hidden></section>
+
+    <!-- Pro Arcade Stage (Sega Retro & Live Simulators) -->
+    <section id="proArcadeStage" class="arcade-stage-card pro-panel" data-game-panel="prostage" hidden></section>
+
+    <!-- Classic Memory, Nostalgia & Word Games (12 Senior-Friendly Bilingual Games) -->
+    <section class="arcade-stage-card mem-panel" data-game-panel="hangman" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="guesswho" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="memmatch" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="memseq" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="capitals" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="history" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="proverbs" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="wordsearch" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="scramble" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="oddone" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="missing" hidden></section>
+    <section class="arcade-stage-card mem-panel" data-game-panel="grocery" hidden></section>
 
     <!-- Playable Spotlight: REHAF Run (Full Cartoon Platformer starring Cartoon R!) -->
     <section class="arcade-stage-card" data-game-panel="run" aria-labelledby="runnerTitle">
@@ -892,6 +915,31 @@
           <span id="tileSudokuAction" class="arcade-game-tile__tag">Play</span>
         </a>
       </div>
+    </section>
+
+    <section class="arcade-shelf-card mem-shelf-card" aria-labelledby="memShelfTitle">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="memShelfTitle" class="text-lg font-black">Memory &amp; Classics</h2>
+        <span id="memShelfBadge" class="arcade-shelf-badge mem-shelf-badge">12 Relaxed Games</span>
+      </div>
+      <div id="memShelfGrid" class="arcade-shelf-grid mem-shelf-grid"></div>
+    </section>
+
+    <section class="arcade-shelf-card pro-shelf-card" aria-labelledby="proShelfTitle">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="proShelfTitle" class="text-lg font-black">Pro Arcade — 50 Games</h2>
+        <span id="proShelfBadge" class="arcade-shelf-badge pro-shelf-badge">Sega · Math · Code · PM · EE</span>
+      </div>
+      <div id="proShelfTabs" class="pro-tabs" role="tablist" aria-label="Game categories"></div>
+      <div id="proShelfGrid" class="arcade-shelf-grid pro-shelf-grid"></div>
+    </section>
+
+    <section class="arcade-shelf-card rg-shelf-card" aria-labelledby="realShelfTitle">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="realShelfTitle" class="text-lg font-black">Action, Circuits &amp; Sega Lab</h2>
+        <span id="realShelfBadge" class="arcade-shelf-badge pro-shelf-badge">10 Animated Games</span>
+      </div>
+      <div id="realShelfGrid" class="arcade-shelf-grid rg-shelf-grid"></div>
     </section>
 
     <footer class="text-center text-xs opacity-80 pb-4">
