@@ -362,7 +362,8 @@
   }
 
   function getHitRadius(r) {
-    return Math.max(31, 49 - (r - 1) * 3.2);
+    // Difficulty comes primarily from faster ducks; keep touch hitbox fair
+    return Math.max(36, 46 - (r - 1) * 2);
   }
 
   function initClouds() {
@@ -405,7 +406,9 @@
 
   function spawnDuck(slotIndex) {
     const sp = pickSpecies();
-    const baseSpd = (148 + (round - 1) * 34) * sp.spdMul;
+    // Clear, noticeable speed ramp every round (capped so always playable)
+    const roundBase = Math.min(520, 165 + (round - 1) * 55);
+    const baseSpd = roundBase * sp.spdMul;
     const startX = 160 + Math.random() * (W - 320);
     const angle = -Math.PI * (0.2 + Math.random() * 0.6);
     const d = {
@@ -419,11 +422,13 @@
       state: "fly", // fly | shock | fall | done | escaped
       wingPhase: Math.random() * Math.PI * 2,
       stateTimer: 0,
-      turnTimer: Math.max(0.32, 0.92 - round * 0.08) + Math.random() * 0.45,
+      turnTimer: Math.max(0.35, 0.95 - (round - 1) * 0.08) + Math.random() * 0.4,
       flyAway: false
     };
-    if (Math.abs(d.vx) < 70) d.vx = (Math.random() < 0.5 ? -1 : 1) * 95;
-    if (d.vy > -90) d.vy = -120;
+    if (Math.abs(d.vx) < baseSpd * 0.45) {
+      d.vx = (Math.random() < 0.5 ? -1 : 1) * baseSpd * 0.55;
+    }
+    if (d.vy > -baseSpd * 0.4) d.vy = -baseSpd * 0.55;
     return d;
   }
 
@@ -470,10 +475,14 @@
     if (withIntro) {
       mode = "intro";
       dog.state = "sniff";
-      dog.x = 60;
-      dog.y = GRASS_Y + 34;
+      dog.x = 70;
+      dog.y = GRASS_Y + 32;
       dog.timer = 0;
       dog.frame = 0;
+      dog.sniffPause = 0;
+      dog.sniffStopIdx = 0;
+      dog.leapBehind = false;
+      dog.dir = 1;
     } else {
       beginNextTurn();
     }
@@ -613,15 +622,18 @@
   function triggerDogShow() {
     mode = "dogShow";
     dog.timer = 0;
-    dog.x = W / 2 + (Math.random() - 0.5) * 140;
-    dog.y = GRASS_Y + 42;
+    dog.leapBehind = true;
+    dog.y = GRASS_Y + 52;
     const hitDucks = ducks.filter((d) => d.state === "done");
     if (hitDucks.length > 0) {
+      const lastHit = hitDucks[hitDucks.length - 1];
+      dog.x = Math.max(125, Math.min(W - 125, lastHit.x));
       dog.state = "hold";
       dog.caughtCount = hitDucks.length;
       dog.caughtColors = hitDucks.map((d) => d.sp);
       playTrophy();
     } else {
+      dog.x = W / 2 + (Math.random() - 0.5) * 90;
       dog.state = "laugh";
       dog.laughIdx = Math.floor(Math.random() * I18N[getLang()].laughWords.length);
       dog.laughSfxTimer = 0.92;
@@ -718,9 +730,15 @@
         d.y += Math.sin(worldTime * 2 + d.slot * 2) * 28 * dt;
         if (d.x < 50 || d.x > W - 50) d.vx *= -1;
       });
-      dog.state = "peek";
-      dog.x = W / 2 + 120;
-      dog.y = GRASS_Y - 12 + Math.sin(worldTime * 4) * 5;
+      // Classic photo-style dog trotting along the dirt path watching the ducks!
+      dog.state = "sniff";
+      dog.leapBehind = false;
+      dog.dir = dog.dir || 1;
+      dog.frame += dt * 8.5;
+      dog.x += dog.dir * 68 * dt;
+      if (dog.x > W - 130) dog.dir = -1;
+      if (dog.x < 130) dog.dir = 1;
+      dog.y = GRASS_Y + 32 - Math.abs(Math.sin(dog.frame)) * 4.5;
       return;
     }
 
@@ -728,34 +746,54 @@
 
     if (mode === "gameOver") {
       dog.timer += dt;
-      dog.frame += dt * 14;
-      dog.y = GRASS_Y - 46 - Math.abs(Math.sin(dog.frame)) * 9;
+      dog.frame += dt * 15;
+      dog.y = GRASS_Y - 52 - Math.abs(Math.sin(dog.frame)) * 10;
       return;
     }
 
     if (mode === "intro") {
       dog.timer += dt;
-      dog.frame += dt * 10;
       if (dog.state === "sniff") {
-        dog.x += 92 * dt;
-        dog.y = GRASS_Y + 34;
-        if (dog.x >= 265) {
-          dog.state = "alert";
-          dog.timer = 0;
-          playDogBark();
+        // Two playful sniff stops along the dirt path before spotting the ducks!
+        const stops = [185, 290];
+        if (dog.sniffPause > 0) {
+          dog.sniffPause -= dt;
+          dog.frame += dt * 4;
+          dog.y = GRASS_Y + 32;
+        } else {
+          dog.dir = 1;
+          dog.frame += dt * 11;
+          dog.x += 108 * dt;
+          dog.y = GRASS_Y + 32 - Math.abs(Math.sin(dog.frame)) * 5.5;
+          if (dog.sniffStopIdx < stops.length && dog.x >= stops[dog.sniffStopIdx]) {
+            dog.sniffStopIdx += 1;
+            dog.sniffPause = 0.42;
+          }
+          if (dog.x >= 355) {
+            dog.state = "alert";
+            dog.timer = 0;
+            dog.y = GRASS_Y + 32;
+            playDogBark();
+          }
         }
       } else if (dog.state === "alert") {
-        if (dog.timer >= 0.55) {
+        // Quick crouch before springing!
+        dog.y = GRASS_Y + 32 + Math.min(1, dog.timer / 0.25) * 6;
+        if (dog.timer >= 0.52) {
           dog.state = "leap";
           dog.jumpT = 0;
           dog.jumpStartX = dog.x;
+          dog.leapBehind = false;
         }
       } else if (dog.state === "leap") {
-        dog.jumpT += dt * 1.45;
+        dog.jumpT += dt * 1.38;
         const t = Math.min(1, dog.jumpT);
-        dog.x = dog.jumpStartX + t * 115;
-        dog.y = GRASS_Y + 34 - Math.sin(t * Math.PI) * 118;
+        dog.x = dog.jumpStartX + t * 120;
+        dog.y = GRASS_Y + 36 - Math.sin(t * Math.PI) * 138;
+        // Dive BEHIND the swaying grass blades past the apex!
+        dog.leapBehind = t > 0.52;
         if (t >= 1) {
+          dog.leapBehind = true;
           beginNextTurn();
         }
       }
@@ -772,20 +810,25 @@
         }
       }
       const peakY = GRASS_Y - 56;
+      const startY = GRASS_Y + 52;
       if (dog.state === "ducked") {
-        dog.y = Math.min(GRASS_Y + 55, dog.y + 320 * dt);
-        if (dog.timer >= 0.7) {
+        dog.y = Math.min(startY + 12, dog.y + 340 * dt);
+        if (dog.timer >= 0.65) {
           beginNextTurn();
         }
         return;
       }
-      if (dog.timer < 0.26) {
-        dog.y = GRASS_Y + 42 + ((peakY - (GRASS_Y + 42)) * (dog.timer / 0.26));
+      if (dog.timer < 0.28) {
+        // Smooth ease-out rise from behind the grass
+        const p = dog.timer / 0.28;
+        const ease = 1 - Math.pow(1 - p, 3);
+        dog.y = startY + (peakY - startY) * ease;
       } else if (dog.timer < 1.72) {
-        dog.y = peakY + (dog.state === "laugh" ? -Math.abs(Math.sin(dog.frame)) * 11 : 0);
+        dog.y = peakY + (dog.state === "laugh" ? -Math.abs(Math.sin(dog.frame)) * 12 : Math.sin(dog.timer * 5) * 3);
       } else if (dog.timer < 2.08) {
         const p = (dog.timer - 1.72) / 0.36;
-        dog.y = peakY + (GRASS_Y + 56 - peakY) * p;
+        const ease = p * p;
+        dog.y = peakY + (startY + 12 - peakY) * ease;
       } else {
         beginNextTurn();
       }
@@ -801,7 +844,9 @@
 
     let activeCount = 0;
     for (const d of ducks) {
-      d.wingPhase += dt * (d.flyAway ? 20 : 14);
+      // Flap faster as duck speed increases each round!
+      const flapMul = Math.min(1.9, d.speed / 165);
+      d.wingPhase += dt * (d.flyAway ? 22 : 12 * flapMul);
       if (d.state === "fly") {
         activeCount += 1;
         if (d.flyAway) {
@@ -1685,109 +1730,195 @@
       return;
     }
 
-    /* ----------- POSE 2: SNIFF & ALERT ----------- */
+    /* ----------- POSE 2: CLASSIC PANTING STALK / SNIFF & ALERT (images_92d6bb67.png!) ----------- */
     if (dog.state === "sniff" || dog.state === "alert") {
-      const bob = dog.state === "sniff" ? Math.sin(dog.frame) * 3.5 : 0;
-      const tailWag = Math.sin(worldTime * 22) * 0.42;
+      if (dog.dir < 0) ctx.scale(-1, 1);
+      const isSniffing = dog.state === "sniff" && dog.sniffPause > 0;
+      const stride = dog.state === "sniff" && !isSniffing ? Math.sin(dog.frame) : 0;
+      const tailWag = Math.sin(worldTime * (isSniffing ? 26 : 16)) * 0.22;
 
-      if (dog.state === "sniff") {
-        ctx.fillStyle = "rgba(254,243,199,0.75)";
-        const pOff = (worldTime * 50) % 24;
-        ctx.beginPath();
-        ctx.arc(-40 - pOff, 14, 7 - pOff * 0.15, 0, Math.PI * 2);
-        ctx.arc(-50 - pOff, 8, 5 - pOff * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Ground contact shadow on the dirt path
+      ctx.fillStyle = "rgba(38, 16, 4, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(2, 24, 42, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Wagging tail
+      // Straight upright russet tail (just like the photo!)
       ctx.save();
-      ctx.translate(-34, -18 + bob);
-      ctx.rotate(-0.7 + tailWag);
+      ctx.translate(-30, -14);
+      ctx.rotate(-0.08 + tailWag);
       ctx.fillStyle = fur;
       ctx.strokeStyle = outline;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.ellipse(-11, 0, 16, 6.2, 0, 0, Math.PI * 2);
+      ctx.roundRect(-4.5, -36, 9, 36, 4.5);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
-      // Legs
-      const step = dog.state === "sniff" ? Math.sin(dog.frame) * 10 : 0;
+      // Bent hind legs (back pair slightly darker for depth)
+      const drawLeg = (lx, ly, ang, col) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.roundRect(-6.5, 0, 13, 27, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Cute paw resting on dirt
+        ctx.beginPath();
+        ctx.ellipse(4, 25, 9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawLeg(-28, -4, -0.35 - stride * 0.35, furShade);
+      drawLeg(14, -4, 0.22 + stride * 0.35, furShade);
+
+      // Sleek leaning stalking torso (matches the photo silhouette!)
       ctx.fillStyle = fur;
       ctx.strokeStyle = outline;
       ctx.lineWidth = 3.5;
-      [[-22, step], [-8, -step], [16, -step], [28, step]].forEach(([lx, off]) => {
+      ctx.beginPath();
+      ctx.moveTo(-32, -14);
+      ctx.quadraticCurveTo(-8, -22, 18, -16);
+      ctx.quadraticCurveTo(32, -8, 28, 6);
+      ctx.quadraticCurveTo(2, 12, -26, 8);
+      ctx.quadraticCurveTo(-36, 2, -32, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Foreground paws
+      drawLeg(-16, -2, -0.18 + stride * 0.38, fur);
+      drawLeg(22, -2, 0.38 - stride * 0.38, fur);
+
+      // Classic dark brown/black collar band
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(16, -20);
+      ctx.lineTo(28, -6);
+      ctx.stroke();
+
+      // Expressive head (tilts down when sniffing, looks UP happily when trotting/alert!)
+      const headY = isSniffing ? -14 : dog.state === "alert" ? -34 : -26;
+      const headTilt = isSniffing ? 0.34 : dog.state === "alert" ? -0.18 : -0.05;
+      ctx.save();
+      ctx.translate(31, headY);
+      ctx.rotate(headTilt);
+
+      // Iconic back black-tipped ear raised UP!
+      ctx.save();
+      ctx.translate(-8, -14);
+      ctx.rotate(-0.18 + (dog.state === "alert" ? -0.18 : 0));
+      ctx.fillStyle = earBlack;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -13, 7, 17, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Open happy panting jaw + hanging tongue (exactly like the photo!)
+      if (!isSniffing) {
+        ctx.fillStyle = "#450a0a";
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.roundRect(lx - 6, -4, 12, 26 + off * 0.35, 6);
+        ctx.moveTo(4, 1);
+        ctx.lineTo(24, 1);
+        ctx.quadraticCurveTo(22, 22, 7, 20);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      });
 
-      // Russet torso
-      ctx.fillStyle = fur;
-      ctx.beginPath();
-      ctx.ellipse(2, -16 + bob, 37, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = furHi;
-      ctx.beginPath();
-      ctx.ellipse(0, -24 + bob, 20, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Head
-      const headY = dog.state === "sniff" ? -16 + bob : -35;
-      ctx.save();
-      ctx.translate(34, headY);
-      // Black ear shooting up when alerted!
-      drawBoomerangEar(-6, -12, -1, dog.state === "alert" ? 0.95 : -0.35);
-
-      ctx.fillStyle = fur;
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 3.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, 18.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // White freckled muzzle!
-      ctx.fillStyle = snoutWhite;
-      ctx.beginPath();
-      ctx.ellipse(17, 4, 14, 10.5, 0.06, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#111827";
-      [[13, 6], [19, 9], [23, 5]].forEach(([fx, fy]) => {
+        // Dangling happy tongue!
+        const tongueBob = Math.sin(worldTime * 14) * 1.6;
+        ctx.fillStyle = "#fb7185";
+        ctx.strokeStyle = "#881337";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(fx, fy, 1.6, 0, Math.PI * 2);
+        ctx.ellipse(13, 18 + tongueBob, 5.5, 9.5, 0.2, 0, Math.PI * 2);
         ctx.fill();
-      });
-      ctx.beginPath();
-      ctx.arc(28, 1, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sniff puffs
-      if (dog.state === "sniff") {
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(38, 7 + Math.sin(worldTime * 16) * 3, 5, 0, Math.PI * 1.4);
         ctx.stroke();
       }
 
-      // Tall white eye + black brow
+      // Russet cranium
+      ctx.fillStyle = fur;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 16, 17, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pure-white puffy freckled snout!
+      ctx.fillStyle = snoutWhite;
+      ctx.beginPath();
+      ctx.ellipse(17, 0, 14, 10.5, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#111827";
+      [[12, 1], [18, 4], [22, 0]].forEach(([fx, fy]) => {
+        ctx.beginPath();
+        ctx.arc(fx, fy, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Glossy black nose
+      ctx.beginPath();
+      ctx.ellipse(29, -2, 5.8, 4.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sniff puff rings when paused sniffing
+      if (isSniffing) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(38, 6 + Math.sin(worldTime * 18) * 3, 5, 0, Math.PI * 1.4);
+        ctx.stroke();
+      }
+
+      // Front iconic ear (orange base + jet-black floppy rounded tip pointing UP-forward!)
+      ctx.save();
+      ctx.translate(-12, -12);
+      ctx.rotate(dog.state === "alert" ? -0.08 : 0.2);
+      ctx.fillStyle = fur;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, 4);
+      ctx.quadraticCurveTo(-12, -16, -2, -26);
+      ctx.quadraticCurveTo(9, -26, 6, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = earBlack;
-      ctx.fillRect(-1, -18, 12, 4.5);
+      ctx.beginPath();
+      ctx.ellipse(0, -22, 7.5, 6.5, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Thick black eyebrow + tall white cartoon eye gazing UP at ducks!
+      ctx.fillStyle = earBlack;
+      ctx.beginPath();
+      ctx.roundRect(1, -21, 12, 4.2, 2);
+      ctx.fill();
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = outline;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.ellipse(7, -6, 6, dog.state === "alert" ? 8.5 : 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, -8, 6.2, dog.state === "alert" ? 9.5 : 8.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#111827";
       ctx.beginPath();
-      ctx.arc(9, -6, 2.8, 0, Math.PI * 2);
+      ctx.arc(9.5, -10.5, 2.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -2094,6 +2225,19 @@
       ctx.fill();
     };
 
+    // Classic R=1 round indicator badge tucked right above SHOT plaque!
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "#a3e635";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(24, GRASS_Y + 26, 64, 22, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#bef264";
+    ctx.font = "900 13px Fredoka, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`R=${round}`, 56, GRASS_Y + 42);
+
     // 1. SHOT plaque
     drawPlaque(24, GRASS_Y + 52, 132, 66, "#a3e635");
     for (let i = 0; i < 3; i++) {
@@ -2217,7 +2361,12 @@
       if (d.state !== "done" && d.state !== "escaped") drawDuck(d);
     });
 
-    if (dog.state !== "sniff" && dog.state !== "alert" && dog.state !== "leap") {
+    const dogInFront =
+      dog.state === "sniff" ||
+      dog.state === "alert" ||
+      (dog.state === "leap" && !dog.leapBehind);
+
+    if (!dogInFront) {
       drawDogActor();
     }
 
@@ -2244,7 +2393,7 @@
 
     drawForegroundGrassAndHUD();
 
-    if (dog.state === "sniff" || dog.state === "alert" || dog.state === "leap") {
+    if (dogInFront) {
       drawDogActor();
     }
 
