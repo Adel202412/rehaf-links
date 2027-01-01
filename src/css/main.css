@@ -8495,3 +8495,12 @@ html[lang="ar"] .arcade-body {
 @media (max-width: 680px) {
   .ec-plots-2 { grid-template-columns: 1fr; }
 }
+
+.ec-plots-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 8px;
+}
+@media (max-width: 680px) {
+  .ec-plots-2 { grid-template-columns: 1fr; }
+}
