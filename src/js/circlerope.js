@@ -123,8 +123,14 @@
     jump: () => { tone(290, 620, 0.13, "square", 0.045); tone(380, 740, 0.1, "triangle", 0.06, 0.02); },
     ring: () => { [587, 784, 988].forEach((f, i) => tone(f, f, 0.09, "triangle", 0.07, i * 0.045)); },
     bag: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.1, "triangle", 0.07, i * 0.05)); },
-    clear: () => { [523, 659, 784, 659, 1046].forEach((f, i) => tone(f, f, 0.14, "square", 0.045, i * 0.09)); },
-    hurt: () => { tone(220, 70, 0.25, "sawtooth", 0.08); tone(130, 48, 0.22, "square", 0.05, 0.04); }
+    clear: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.07, i * 0.08)); },
+    hurt: () => { tone(220, 70, 0.25, "sawtooth", 0.08); tone(130, 48, 0.22, "square", 0.05, 0.04); },
+    lose: () => {
+      tone(293.66, 293.66, 0.24, "sawtooth", 0.06, 0.08);
+      tone(277.18, 277.18, 0.24, "sawtooth", 0.06, 0.34);
+      tone(261.63, 261.63, 0.24, "sawtooth", 0.06, 0.6);
+      tone(246.94, 212, 0.62, "sawtooth", 0.065, 0.86);
+    }
   };
 
   /* =========================================================
@@ -309,6 +315,7 @@
     addPop(p.x, surfaceY() - p.y - 76, I18N[getLang()].bonkPop, "#fb7185");
     updateHud();
     if (lives <= 0) {
+      SFX.lose();
       if (score > best) { best = score; setBest(best); }
       mode = "gameover";
       updateHud();

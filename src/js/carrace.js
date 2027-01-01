@@ -110,7 +110,13 @@
     nitro: () => { tone(180, 680, 0.28, "sawtooth", 0.06); tone(320, 940, 0.25, "triangle", 0.05, 0.04); },
     shield: () => [440, 660, 880].forEach((f, i) => tone(f, f, 0.1, "triangle", 0.06, i * 0.05)),
     smash: () => tone(190, 60, 0.16, "square", 0.08),
-    crash: () => { tone(160, 48, 0.28, "sawtooth", 0.1); tone(110, 40, 0.24, "square", 0.07, 0.04); }
+    crash: () => { tone(160, 48, 0.28, "sawtooth", 0.1); tone(110, 40, 0.24, "square", 0.07, 0.04); },
+    lose: () => {
+      tone(293.66, 293.66, 0.24, "sawtooth", 0.06, 0.08);
+      tone(277.18, 277.18, 0.24, "sawtooth", 0.06, 0.34);
+      tone(261.63, 261.63, 0.24, "sawtooth", 0.06, 0.6);
+      tone(246.94, 212, 0.62, "sawtooth", 0.065, 0.86);
+    }
   };
 
   /* =========================================================
@@ -489,6 +495,7 @@
           SFX.crash();
           burst(playerX, PLAYER_Y, ["#fb7185", "#fde047", "#ffffff"], 22, 260);
           if (lives <= 0) {
+            SFX.lose();
             if (score > best) { best = Math.floor(score); setBest(best); }
             mode = "gameover";
             updateHud();

@@ -91,6 +91,20 @@
     hit: () => tone(240, 0.07, "square", 0.04),
     good: () => { tone(523, 0.09, "triangle", 0.06, 0); tone(784, 0.14, "triangle", 0.06, 0.08); },
     bad: () => { tone(190, 0.14, "sawtooth", 0.04, 0); tone(140, 0.18, "sawtooth", 0.04, 0.1); },
+    win: () => {
+      tone(523.25, 0.11, "triangle", 0.08, 0);
+      tone(659.25, 0.11, "triangle", 0.08, 0.09);
+      tone(783.99, 0.12, "triangle", 0.08, 0.18);
+      tone(1046.5, 0.38, "triangle", 0.09, 0.27);
+      tone(783.99, 0.36, "sine", 0.05, 0.27);
+    },
+    lose: () => {
+      tone(293.66, 0.24, "sawtooth", 0.055, 0);
+      tone(277.18, 0.24, "sawtooth", 0.055, 0.26);
+      tone(261.63, 0.24, "sawtooth", 0.055, 0.52);
+      tone(246.94, 0.58, "sawtooth", 0.06, 0.78);
+      tone(220.0, 0.52, "triangle", 0.045, 0.86);
+    },
     click: () => tone(520, 0.04, "sine", 0.03),
   };
 
@@ -125,6 +139,49 @@
     if (!text) return "";
     const cls = kind === "good" ? "is-good" : kind === "bad" ? "is-bad" : "is-info";
     return `<div class="pro-msg ${cls}" role="status" aria-live="polite">${esc(text)}</div>`;
+  }
+
+  function drawCartoonR(ctx, cx, cy, opts = {}) {
+    const INK = "#103630";
+    const { scale = 0.72, facing = 1, phase = 0, moving = false, airborne = false, power = false } = opts;
+    const swing = moving ? Math.sin(phase) * 9 : airborne ? 7 : 0;
+    const bob = moving ? Math.abs(Math.sin(phase)) * 3 : 0;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(facing * scale, scale);
+    ctx.translate(0, 22 - bob);
+    if (power) {
+      ctx.fillStyle = "rgba(253, 224, 71, 0.35)";
+      ctx.beginPath(); ctx.arc(0, -24, 30, 0, Math.PI * 2); ctx.fill();
+    }
+    [[-8 - swing * 0.65, -3], [6 + swing * 0.65, -3]].forEach(([sx, sy]) => {
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = "#f97316"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-8, -7, 18, 10, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-5, -1, 12, 3);
+      ctx.restore();
+    });
+    ctx.font = "700 49px 'Fredoka', 'Source Sans 3', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+    ctx.strokeText("R", 0, -25);
+    ctx.fillStyle = power ? "#fde047" : "#14b8a6";
+    ctx.fillText("R", 0, -25);
+    [[-18 + swing * 0.4, -24], [18 - swing * 0.4, -24]].forEach(([gx, gy]) => {
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(gx, gy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    [-4, 7].forEach((ex) => {
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(ex, -31, 4.8, 5.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(ex + 1.4, -30.6, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex + 2.2, -32.2, 1.1, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(251, 113, 133, 0.7)";
+    ctx.beginPath(); ctx.ellipse(-9, -25, 3, 1.8, 0, 0, Math.PI * 2); ctx.ellipse(11, -25, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(2, -25, 5, 0.25, Math.PI - 0.25); ctx.stroke();
+    ctx.restore();
   }
 
   // Categories (5 × 10 = 50 games!)
@@ -376,14 +433,9 @@
             ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
           }
         }
-        // Player (Blue Speed Orb)
-        const px = lanes[lane], py = 264;
-        ctx.fillStyle = "#2563eb";
-        ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#93c5fd";
-        ctx.beginPath(); ctx.arc(px - 6, py - 6, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.stroke();
+        // Player: REHAF Run Cartoon "R"!
+        const px = lanes[lane], py = 262;
+        drawCartoonR(ctx, px, py, { scale: 0.85, facing: 1, phase: tick * 0.28, moving: running });
       }
 
       function loop() {
@@ -405,6 +457,7 @@
               sfx.bad();
               if (lives <= 0) {
                 running = false;
+                sfx.lose();
                 renderShell(tr(`Game Over! Collected ${score} rings.`, `انتهت اللعبة! جمعت ${score} خاتماً.`));
                 return false;
               }
@@ -479,9 +532,16 @@
       }
       function draw() {
         ctx.fillStyle = "#081726"; ctx.fillRect(0, 0, 520, 320);
+        ctx.fillStyle = "rgba(20, 184, 166, 0.08)";
+        ctx.font = "900 170px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("R", 260, 185);
         for (const b of bricks) if (b.alive) { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); }
-        ctx.fillStyle = "#fde047"; ctx.fillRect(px, 286, 100, 12);
-        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(px, 284, 100, 16, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#103630"; ctx.font = "900 13px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("R", px + 50, 293);
+        ctx.fillStyle = "#5eead4"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       function loop() {
         if (!running) return;
@@ -500,7 +560,7 @@
         }
         if (bricks.every((b) => !b.alive)) { resetBricks(); by = 220; vy = -4.2; }
         if (by > 325) {
-          running = false; sfx.bad();
+          running = false; sfx.lose();
           render(tr(`Ball dropped! Score: ${score}`, `سقطت الكرة! النتيجة: ${score}`));
           return;
         }
@@ -558,17 +618,35 @@
       const ctx = box.querySelector("#proCvs").getContext("2d");
       function draw() {
         ctx.fillStyle = "#06201d"; ctx.fillRect(0, 0, 320, 320);
-        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(food.x * 20 + 10, food.y * 20 + 10, 7, 0, Math.PI * 2); ctx.fill();
-        snake.forEach((s, i) => {
-          ctx.fillStyle = i === 0 ? "#5eead4" : "#14b8a6";
-          ctx.fillRect(s.x * 20 + 1, s.y * 20 + 1, 18, 18);
-        });
+        // Subtle grid
+        ctx.strokeStyle = "rgba(94,234,212,0.06)"; ctx.lineWidth = 1;
+        for (let k = 0; k <= N; k++) { ctx.beginPath(); ctx.moveTo(k * 20, 0); ctx.lineTo(k * 20, 320); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, k * 20); ctx.lineTo(320, k * 20); ctx.stroke(); }
+        // Golden next letter food!
+        const letters = ["E", "H", "A", "F"];
+        const colors = ["#fb7185", "#38bdf8", "#c084fc", "#f97316"];
+        const nextIdx = (snake.length - 1) % 4;
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(food.x * 20 + 10, food.y * 20 + 10, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#103630"; ctx.font = "900 11px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(letters[nextIdx], food.x * 20 + 10, food.y * 20 + 11);
+        // Body segments spelling E-H-A-F behind Cartoon R head!
+        for (let i = snake.length - 1; i >= 1; i--) {
+          const s = snake[i];
+          const li = (i - 1) % 4;
+          ctx.fillStyle = colors[li]; ctx.strokeStyle = "#103630"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(s.x * 20 + 1, s.y * 20 + 1, 18, 18, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#103630"; ctx.font = "900 12px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(letters[li], s.x * 20 + 10, s.y * 20 + 11);
+        }
+        // Cartoon R head!
+        const h = snake[0];
+        drawCartoonR(ctx, h.x * 20 + 10, h.y * 20 + 10, { scale: 0.44, facing: dir.x < 0 ? -1 : 1, moving: running, phase: Date.now() * 0.015 });
       }
       function step() {
         if (!running) return;
         const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
         if (head.x < 0 || head.x >= N || head.y < 0 || head.y >= N || snake.some((s) => s.x === head.x && s.y === head.y)) {
-          running = false; clearInterval(timer); sfx.bad();
+          running = false; clearInterval(timer); sfx.lose();
           render(tr(`Crashed! Length score: ${score}`, `انتهت الجولة! النتيجة: ${score}`));
           return;
         }
@@ -625,8 +703,14 @@
       };
       const draw = () => {
         ctx.fillStyle = "#081c1a"; ctx.fillRect(0, 0, 520, 300);
+        ctx.fillStyle = "rgba(20, 184, 166, 0.09)";
+        ctx.font = "900 140px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("R", 260, 152);
         ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.moveTo(260, 0); ctx.lineTo(260, 300); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = "#fde047"; ctx.fillRect(14, py, 12, 68);
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(12, py, 18, 68, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#103630"; ctx.font = "900 13px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("R", 21, py + 35);
         ctx.fillStyle = "#fb7185"; ctx.fillRect(494, ay, 12, 68);
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
       };
@@ -642,7 +726,7 @@
         if (bx > 520) { ps += 1; sfx.ring(); hud(); resetBall(-1); }
         if (ps >= 5 || as >= 5) {
           running = false;
-          if (ps >= 5) setBest("sega_pong_wins", getBest("sega_pong_wins") + 1);
+          if (ps >= 5) { setBest("sega_pong_wins", getBest("sega_pong_wins") + 1); sfx.win(); } else { sfx.lose(); }
           render(ps >= 5 ? tr("You beat the CPU!", "فزت على الحاسوب!") : tr("CPU won this round — rematch?", "فاز الحاسوب — إعادة؟"));
           return;
         }
@@ -689,7 +773,7 @@
           ctx.fillStyle = "#fb7185"; ctx.fillRect(f.x - 16, f.y - 10, 32, 20);
           ctx.fillStyle = "#040d1a"; ctx.fillRect(f.x - 9, f.y - 4, 5, 5); ctx.fillRect(f.x + 4, f.y - 4, 5, 5);
         }
-        ctx.fillStyle = "#5eead4"; ctx.beginPath(); ctx.moveTo(sx, 272); ctx.lineTo(sx - 18, 304); ctx.lineTo(sx + 18, 304); ctx.closePath(); ctx.fill();
+        drawCartoonR(ctx, sx, 280, { scale: 0.72, facing: 1, airborne: true });
       };
       const loop = () => {
         if (!running) return;
@@ -704,7 +788,7 @@
               f.dead = true; b.dead = true; score += 1; setBest("sega_space_best", score); sfx.ring(); hud();
             }
           }
-          if (!f.dead && f.y > 304) { running = false; sfx.bad(); render(tr(`Breached! Final score: ${score}`, `اخترقوا الدفاع! النتيجة: ${score}`)); return; }
+          if (!f.dead && f.y > 304) { running = false; sfx.lose(); render(tr(`Breached! Final score: ${score}`, `اخترقوا الدفاع! النتيجة: ${score}`)); return; }
         }
         foes = foes.filter((f) => !f.dead); bullets = bullets.filter((b) => !b.dead);
         draw(); raf = requestAnimationFrame(loop);
@@ -744,8 +828,7 @@
           ctx.fillRect(p.x, 0, 44, p.top);
           ctx.fillRect(p.x, p.top + 106, 44, 300);
         }
-        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(110, y, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#103630"; ctx.beginPath(); ctx.arc(115, y - 4, 3, 0, Math.PI * 2); ctx.fill();
+        drawCartoonR(ctx, 110, y, { scale: 0.62, facing: 1, airborne: vy < 0, power: vy < -3 });
       };
       const hop = () => { if (!running) start(); else { vy = -5.9; sfx.click(); } };
       const start = () => { cancelAnimationFrame(raf); y = 140; vy = -2; score = 0; pipes = []; tick = 0; running = true; hud(); loop(); };
@@ -757,11 +840,11 @@
           p.x -= 2.8;
           if (!p.pass && p.x + 44 < 96) { p.pass = true; score += 1; setBest("sega_flappy_best", score); sfx.ring(); hud(); }
           if (124 > p.x && 96 < p.x + 44 && (y - 12 < p.top || y + 12 > p.top + 106)) {
-            running = false; sfx.bad(); render(tr(`Bumped a gate! Cleared: ${score}`, `اصطدمت بالبوابة! النتيجة: ${score}`)); return;
+            running = false; sfx.lose(); render(tr(`Bumped a gate! Cleared: ${score}`, `اصطدمت بالبوابة! النتيجة: ${score}`)); return;
           }
         }
         pipes = pipes.filter((p) => p.x > -60);
-        if (y < 0 || y > 300) { running = false; sfx.bad(); render(tr(`Out of bounds! Cleared: ${score}`, `خارج المسار! النتيجة: ${score}`)); return; }
+        if (y < 0 || y > 300) { running = false; sfx.lose(); render(tr(`Out of bounds! Cleared: ${score}`, `خارج المسار! النتيجة: ${score}`)); return; }
         draw(); raf = requestAnimationFrame(loop);
       };
       cvs.addEventListener("pointerdown", hop);
@@ -778,9 +861,10 @@
   function mountWhack(g) {
     const box = stageEl();
     let timer = 0, popTimer = 0, active = -1, score = 0, left = 25, running = false;
-    function render(msg = tr("Tap every glowing robot before it hides! 25 seconds.", "اضغط على كل روبوت مضيء قبل اختفائه! 25 ثانية.")) {
+    function render(msg = tr("High-five Cartoon R whenever it pops up! 25 seconds.", "اضغط على حرف R كلما ظهر بسرعة! 25 ثانية.")) {
+      const rBadge = `<span style="display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#14b8a6;border:3px solid #103630;color:#fff;font:900 28px/1 'Fredoka',sans-serif;box-shadow:0 3px 0 #103630;">R</span>`;
       const holes = Array.from({ length: 9 }, (_, i) =>
-        `<button type="button" class="pro-mole-hole ${active === i ? "is-up" : ""}" data-mh="${i}">${active === i ? "🤖" : ""}</button>`
+        `<button type="button" class="pro-mole-hole ${active === i ? "is-up" : ""}" data-mh="${i}">${active === i ? rBadge : ""}</button>`
       ).join("");
       box.innerHTML = `
         ${headHtml(g, [
@@ -803,7 +887,7 @@
         clearInterval(timer); clearInterval(popTimer); score = 0; left = 25; running = true; active = rand(0, 8);
         timer = setInterval(() => {
           left -= 1;
-          if (left <= 0) { running = false; active = -1; clearInterval(timer); clearInterval(popTimer); sfx.good(); render(tr(`Time up! Bots bonked: ${score}`, `انتهى الوقت! النتيجة: ${score}`)); }
+          if (left <= 0) { running = false; active = -1; clearInterval(timer); clearInterval(popTimer); if (score >= 10) sfx.win(); else sfx.lose(); render(tr(`Time up! Bots bonked: ${score}`, `انتهى الوقت! النتيجة: ${score}`)); }
           else { const s = box.querySelectorAll(".pro-stat strong"); if (s[1]) s[1].textContent = `${left}s`; }
         }, 1000);
         popTimer = setInterval(() => { active = rand(0, 8); render(tr("Bonk fast!", "اضغط بسرعة!")); }, 740);
@@ -836,7 +920,7 @@
       return pick(valid);
     }
     function render() {
-      const cells = board.flatMap((row, r) => row.map((v, c) => `<button type="button" class="pro-c4-cell ${v === 1 ? "is-p1" : v === 2 ? "is-p2" : ""}" data-c4="${c}" aria-label="Column ${c+1}"></button>`)).join("");
+      const cells = board.flatMap((row, r) => row.map((v, c) => `<button type="button" class="pro-c4-cell ${v === 1 ? "is-p1" : v === 2 ? "is-p2" : ""}" data-c4="${c}" aria-label="Column ${c+1}">${v === 1 ? "R" : v === 2 ? "●" : ""}</button>`)).join("");
       box.innerHTML = `
         ${headHtml(g, [{ label: tr("WINS", "فوز"), val: getBest("sega_c4_wins") }])}
         <div class="pro-body">
@@ -850,9 +934,9 @@
         const c = Number(btn.getAttribute("data-c4")), r = dropRow(board, c);
         if (r === -1) return;
         board[r][c] = 1; sfx.click();
-        if (checkWin(board, 1)) { over = true; setBest("sega_c4_wins", getBest("sega_c4_wins") + 1); sfx.ring(); msg = tr("Four in a row — you win!", "أربعة في صف — فزت!"); render(); return; }
+        if (checkWin(board, 1)) { over = true; setBest("sega_c4_wins", getBest("sega_c4_wins") + 1); sfx.win(); msg = tr("Four in a row — you win!", "أربعة في صف — فزت!"); render(); return; }
         const cc = cpuMove();
-        if (cc !== -1) { const cr = dropRow(board, cc); board[cr][cc] = 2; if (checkWin(board, 2)) { over = true; sfx.bad(); msg = tr("Bot got 4 in a row!", "فاز البوت هذه المرة!"); } }
+        if (cc !== -1) { const cr = dropRow(board, cc); board[cr][cc] = 2; if (checkWin(board, 2)) { over = true; sfx.lose(); msg = tr("Bot got 4 in a row!", "فاز البوت هذه المرة!"); } }
         render();
       }));
       box.querySelector("[data-rst]")?.addEventListener("click", () => { board = Array.from({ length: R }, () => Array(C).fill(0)); over = false; msg = tr("Your turn!", "دورك!"); render(); });
@@ -862,7 +946,7 @@
 
   function mountTTT(g) {
     const box = stageEl();
-    let b = Array(9).fill(""), over = false, msg = tr("You are X — tap a square to start!", "أنت X — اضغط على مربع للبدء!");
+    let b = Array(9).fill(""), over = false, msg = tr("You are R — tap a square to start!", "أنت R — اضغط على مربع للبدء!");
     const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
     const winner = (arr) => { for (const [x,y,z] of lines) if (arr[x] && arr[x]===arr[y] && arr[x]===arr[z]) return arr[x]; return arr.includes("") ? "" : "D"; };
     function cpu() {
@@ -873,7 +957,7 @@
       return pick(empties);
     }
     function render() {
-      const cells = b.map((v, i) => `<button type="button" class="pro-ttt-cell ${v === "X" ? "is-x" : v === "O" ? "is-o" : ""}" data-t="${i}">${v}</button>`).join("");
+      const cells = b.map((v, i) => `<button type="button" class="pro-ttt-cell ${v === "X" ? "is-x" : v === "O" ? "is-o" : ""}" data-t="${i}">${v === "X" ? "R" : v}</button>`).join("");
       box.innerHTML = `
         ${headHtml(g, [{ label: tr("WINS", "فوز"), val: getBest("sega_ttt_wins") }])}
         <div class="pro-body">
@@ -890,8 +974,8 @@
         if (!w) { const c = cpu(); if (c !== undefined) b[c] = "O"; w = winner(b); }
         if (w) {
           over = true;
-          if (w === "X") { setBest("sega_ttt_wins", getBest("sega_ttt_wins") + 1); sfx.ring(); msg = tr("You win!", "أحسنت — فزت!"); }
-          else if (w === "O") { sfx.bad(); msg = tr("CPU wins this round!", "فاز الحاسوب هذه المرة!"); }
+          if (w === "X") { setBest("sega_ttt_wins", getBest("sega_ttt_wins") + 1); sfx.win(); msg = tr("You win!", "أحسنت — فزت!"); }
+          else if (w === "O") { sfx.lose(); msg = tr("CPU wins this round!", "فاز الحاسوب هذه المرة!"); }
           else { msg = tr("Draw!", "تعادل!"); }
         }
         render();
@@ -963,9 +1047,9 @@
         if (flagMode) { if (flag.has(k)) flag.delete(k); else flag.add(k); sfx.click(); render(); return; }
         if (!seeded) seed(r, c);
         if (flag.has(k)) return;
-        if (grid[r][c] === -1) { over = true; sfx.bad(); msg = tr("Boom! Try a fresh grid.", "انفجر لغم! جرّب شبكة جديدة."); render(); return; }
+        if (grid[r][c] === -1) { over = true; sfx.lose(); msg = tr("Boom! Try a fresh grid.", "انفجر لغم! جرّب شبكة جديدة."); render(); return; }
         reveal(r, c); sfx.click();
-        if (open.size >= N * N - MINES) { over = true; setBest("sega_mines_wins", getBest("sega_mines_wins") + 1); sfx.ring(); msg = tr("Field cleared!", "تم تطهير الشبكة بنجاح!"); }
+        if (open.size >= N * N - MINES) { over = true; setBest("sega_mines_wins", getBest("sega_mines_wins") + 1); sfx.win(); msg = tr("Field cleared!", "تم تطهير الشبكة بنجاح!"); }
         render();
       }));
     }

@@ -59,7 +59,20 @@
     jump: () => { tone(320, 0.07, "square", 0.035, 0); tone(560, 0.11, "square", 0.035, 0.05); },
     pop: () => tone(680, 0.06, "triangle", 0.05),
     zap: () => { tone(160, 0.12, "sawtooth", 0.05, 0); tone(95, 0.18, "sawtooth", 0.045, 0.07); },
-    win: () => { tone(523, 0.09, "triangle", 0.06, 0); tone(659, 0.09, "triangle", 0.06, 0.08); tone(784, 0.18, "triangle", 0.07, 0.16); },
+    win: () => {
+      tone(523.25, 0.11, "triangle", 0.08, 0);
+      tone(659.25, 0.11, "triangle", 0.08, 0.09);
+      tone(783.99, 0.12, "triangle", 0.08, 0.18);
+      tone(1046.5, 0.38, "triangle", 0.09, 0.27);
+      tone(783.99, 0.36, "sine", 0.05, 0.27);
+    },
+    lose: () => {
+      tone(293.66, 0.24, "sawtooth", 0.055, 0);
+      tone(277.18, 0.24, "sawtooth", 0.055, 0.26);
+      tone(261.63, 0.24, "sawtooth", 0.055, 0.52);
+      tone(246.94, 0.58, "sawtooth", 0.06, 0.78);
+      tone(220.0, 0.52, "triangle", 0.045, 0.86);
+    },
     hit: () => tone(240, 0.07, "square", 0.045),
     click: () => tone(520, 0.04, "sine", 0.03),
   };
@@ -89,16 +102,136 @@
   }
   const msgHtml = (k, t) => (t ? `<div class="pro-msg ${k === "good" ? "is-good" : k === "bad" ? "is-bad" : "is-info"}">${esc(t)}</div>` : "");
 
+  const INK = "#103630";
+
+  // Exact REHAF Run Cartoon "R" mascot (teal R, orange sneakers, white gloves, expressive eyes!)
+  function drawCartoonR(ctx, cx, cy, opts = {}) {
+    const {
+      scale = 0.72,
+      facing = 1,
+      phase = 0,
+      moving = false,
+      airborne = false,
+      power = false,
+      lean = 0,
+      rotate = 0,
+      chomp = false,
+      color = null,
+    } = opts;
+    const swing = moving ? Math.sin(phase) * 9 : airborne ? 7 : 0;
+    const bob = moving ? Math.abs(Math.sin(phase)) * 3.5 : 0;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rotate) ctx.rotate(rotate);
+    ctx.scale(facing * scale, scale);
+    ctx.translate(0, 22 - bob); // anchor around center of the R body
+
+    if (power) {
+      const pulse = 1 + Math.sin(phase * 1.8) * 0.1;
+      ctx.fillStyle = "rgba(253, 224, 71, 0.36)";
+      ctx.beginPath(); ctx.arc(0, -24, 31 * pulse, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Orange cartoon sneakers
+    const shoe = (sx, sy) => {
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = "#f97316"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-8, -7, 18, 10, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(-5, -1, 12, 3);
+      ctx.restore();
+    };
+    shoe(-8 - swing * 0.65, -3 - Math.max(0, -swing * 0.3));
+    shoe(6 + swing * 0.65, -3 - Math.max(0, swing * 0.3));
+
+    ctx.rotate(lean);
+
+    // Chunky glossy Cartoon "R"
+    const fill = color || (power ? (Math.floor(phase * 2) % 2 === 0 ? "#fde047" : "#fb7185") : "#14b8a6");
+    ctx.font = "700 49px 'Fredoka', 'Source Sans 3', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 10;
+    ctx.strokeText("R", 0, -25);
+    ctx.fillStyle = fill;
+    ctx.fillText("R", 0, -25);
+
+    // Swinging white cartoon gloves
+    const glove = (gx, gy) => {
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(gx, gy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    };
+    glove(-18 + swing * 0.5, -24 - Math.abs(swing) * 0.25);
+    glove(18 - swing * 0.5, -24 + Math.abs(swing) * 0.25);
+
+    // Expressive cartoon eyes
+    const eyeY = -31;
+    [-4, 7].forEach((ex) => {
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(ex, eyeY, 4.8, 5.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(ex + 1.4, eyeY + 0.4, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex + 2.2, eyeY - 1.2, 1.1, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Rosy blush
+    ctx.fillStyle = "rgba(251, 113, 133, 0.7)";
+    ctx.beginPath();
+    ctx.ellipse(-9, -25, 3, 1.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(11, -25, 3, 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dynamic smile / chomp mouth
+    if (airborne || chomp) {
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.ellipse(2, -22, 4.2, chomp ? 5 : 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(2, -25, 5, 0.25, Math.PI - 0.25); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Bouncing cartoon letter ("E", "H", "A", "F") for Maze Chomp
+  function drawLetterGhost(ctx, cx, cy, ch, color, scared, phase = 0) {
+    const bob = Math.sin(phase) * 2;
+    const wiggle = scared ? Math.sin(phase * 3) * 0.14 : 0;
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    ctx.rotate(wiggle);
+
+    // Little feet
+    ctx.fillStyle = scared ? "#1e3a8a" : "#ffffff";
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(-5, 11, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(5, 11, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Chunky letter body
+    ctx.font = "900 28px 'Fredoka', 'Source Sans 3', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.strokeStyle = scared ? "#ffffff" : INK; ctx.lineWidth = 6;
+    ctx.strokeText(ch, 0, 0);
+    ctx.fillStyle = scared ? "#2563eb" : color;
+    ctx.fillText(ch, 0, 0);
+
+    // Tiny eyes
+    [-4, 4].forEach((ex) => {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(ex, -4, scared ? 2.8 : 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = scared ? "#fde047" : INK;
+      ctx.beginPath(); ctx.arc(ex + (scared ? 0 : 0.6), -4, 1.2, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
   const GAMES = [
-    { id: "rg_circuit", icon: "⚡", tag: { en: "Electronics Lab", ar: "مختبر كهرباء" }, title: { en: "Circuit Flow Lab", ar: "بناء الدائرة الكهربائية" }, desc: { en: "Place wires, resistor, capacitor & switch — watch live current flow!", ar: "ضع الأسلاك والمقاومة والمكثف وشاهد التيار يتدفق!" } },
-    { id: "rg_sonic", icon: "🦔", tag: { en: "Sega 16-Bit", ar: "سيجا كلاسيك" }, title: { en: "Emerald Sprint", ar: "عدّاء الزمرد" }, desc: { en: "Green Hill platformer with rings, springs, dash & badniks!", ar: "لعبة منصات بحلقات ذهبية ونوابض وسرعة عالية!" } },
+    { id: "rg_circuit", icon: "⚡", tag: { en: "EveryCircuit Lab", ar: "مختبر تفاعلي" }, title: { en: "EveryCircuit Pro Lab", ar: "مختبر الدوائر التفاعلي" }, desc: { en: "Live Bench + rotary dial + scope, Spec Puzzles, Fault Hunt, Color Rush & Logic!", ar: "مخططات حية متوهجة + مؤشر دوّار + أوسيلوسكوب + ألغاز وأعطال وألوان المقاومات!" } },
+    { id: "rg_sonic", icon: "R", tag: { en: "Sega 16-Bit", ar: "سيجا كلاسيك" }, title: { en: "Emerald Sprint", ar: "عدّاء الزمرد R" }, desc: { en: "Sprint with Cartoon R across Emerald Hill for rings & springs!", ar: "اركض مع حرف R واجمع الخواتم الذهبية والنوابض!" } },
     { id: "rg_tetris", icon: "🧱", tag: { en: "Arcade Classic", ar: "أركيد" }, title: { en: "Block Stack", ar: "تكديس المكعبات" }, desc: { en: "Rotate & drop falling blocks with ghost landing preview!", ar: "دوّر وأسقط المكعبات وامسح الصفوف!" } },
-    { id: "rg_frogger", icon: "🐸", tag: { en: "Sega Classic", ar: "سيجا" }, title: { en: "River Crossing", ar: "عبور النهر" }, desc: { en: "Dodge traffic & ride drifting logs to the lily pads!", ar: "تفادَ السيارات واركب الجذوع لعبور النهر!" } },
-    { id: "rg_pacman", icon: "👾", tag: { en: "Maze Classic", ar: "متاهة" }, title: { en: "Maze Chomp", ar: "مطاردة المتاهة" }, desc: { en: "Chomp pellets, grab power orbs & outrun 3 ghosts!", ar: "التهم النقاط واهرب من الأشباح الثلاثة!" } },
-    { id: "rg_asteroids", icon: "☄️", tag: { en: "Vector Arcade", ar: "فضاء" }, title: { en: "Astro Drift", ar: "حطام النيازك" }, desc: { en: "Rotate, thrust & blast splitting space rocks!", ar: "وجّه السفينة ودمّر النيازك المتحركة!" } },
-    { id: "rg_codebot", icon: "🤖", tag: { en: "Coding Game", ar: "برمجة حية" }, title: { en: "CodeBot Factory", ar: "برمجة الروبوت" }, desc: { en: "Queue move & loop commands, then watch your bot run!", ar: "رتّب أوامر الحركة والتكرار وشاهد الروبوت ينفّذ!" } },
-    { id: "rg_gantt", icon: "🏗️", tag: { en: "PM Simulation", ar: "إدارة مشاريع" }, title: { en: "Critical Path Sim", ar: "محاكي المسار الحرج" }, desc: { en: "Shift tasks, avoid clashes & watch the live timeline race!", ar: "حرّك المهام وشاهد المحاكي الزمني ينطلق!" } },
-    { id: "rg_bubbles", icon: "🎯", tag: { en: "Puzzle Action", ar: "تصويب" }, title: { en: "Bubble Cannon", ar: "مدفع الفقاعات" }, desc: { en: "Aim laser, bounce shots & pop 3+ matching bubbles!", ar: "صوّب بالليزر وفرقع 3 فقاعات متشابهة!" } },
+    { id: "rg_frogger", icon: "🐸", tag: { en: "Sega Classic", ar: "سيجا" }, title: { en: "River Crossing", ar: "عبور النهر" }, desc: { en: "Hop Cartoon R past traffic & ride logs to the lily pads!", ar: "اقفز بحرف R فوق السيارات واركب الجذوع!" } },
+    { id: "rg_pacman", icon: "😋", tag: { en: "REHAF Maze", ar: "متاهة رَهَف" }, title: { en: "R Eats E·H·A·F", ar: "R يأكل E·H·A·F" }, desc: { en: "Grab power orbs & chomp letters E, H, A, F with Cartoon R!", ar: "التقط الكرات المضيئة واجعل R يأكل E و H و A و F!" } },
+    { id: "rg_asteroids", icon: "☄️", tag: { en: "Vector Arcade", ar: "فضاء" }, title: { en: "Astro Drift", ar: "حطام النيازك" }, desc: { en: "Pilot Cartoon R's rocket & blast splitting space rocks!", ar: "وجّه مركبة R ودمّر النيازك المتحركة!" } },
+    { id: "rg_codebot", icon: "🤖", tag: { en: "Coding Game", ar: "برمجة حية" }, title: { en: "CodeBot Factory", ar: "برمجة الروبوت R" }, desc: { en: "Program Cartoon R with commands & watch it run!", ar: "برمج حركة R وشاهده ينفّذ الأوامر!" } },
+    { id: "rg_gantt", icon: "🏙️", tag: { en: "SimCity + RPG", ar: "محاكاة مدينة" }, title: { en: "Project City (SimCity)", ar: "مدينة المشاريع (SimCity)" }, desc: { en: "Isometric city builder! Roads, power, water, trucks, fires + Story RPG mode!", ar: "ابنِ مدينتك الهندسية ثلاثية الأبعاد مع الطرق والكهرباء والماء + وضع القصة RPG!" } },
+    { id: "rg_bubbles", icon: "🎯", tag: { en: "Puzzle Action", ar: "تصويب" }, title: { en: "Bubble Cannon", ar: "مدفع الفقاعات" }, desc: { en: "Aim with Cartoon R & pop 3+ matching bubbles!", ar: "صوّب مع R وفرقع 3 فقاعات متشابهة!" } },
     { id: "rg_hockey", icon: "🏒", tag: { en: "Physics Duel", ar: "تحدي" }, title: { en: "Neon Air Hockey", ar: "هوكي النيون" }, desc: { en: "Fast glowing puck physics vs a smart arcade goalie!", ar: "مباراة هوكي سريعة ضد الذكاء الاصطناعي!" } },
   ];
 
@@ -523,19 +656,24 @@
           ctx.fillStyle = "#fff"; ctx.fillRect(sx - 8, f.y - 2, 5, 5); ctx.fillRect(sx + 3, f.y - 2, 5, 5);
           ctx.fillStyle = "#111"; ctx.fillRect(sx - 6, f.y, 3, 3); ctx.fillRect(sx + 5, f.y, 3, 3);
         }
-        // Player (Blue Speed Hedgehog Orb!)
+        // Player: REHAF Run's Cartoon "R"!
         const psx = px - cam;
         if (dashT > 0) {
           ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
-          ctx.beginPath(); ctx.arc(psx - 12, py, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(psx - 16, py, 16, 0, Math.PI * 2); ctx.fill();
         }
         if (invuln > 0 && Math.floor(invuln / 5) % 2 === 0) {
           ctx.globalAlpha = 0.45;
         }
-        ctx.fillStyle = dashT > 0 ? "#38bdf8" : "#2563eb";
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(psx, py, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(psx + 7, py - 4, 4, 0, Math.PI * 2); ctx.fill();
+        drawCartoonR(ctx, psx, py - 2, {
+          scale: 0.78,
+          facing: vx < -0.2 ? -1 : 1,
+          phase: tick * 0.28,
+          moving: ground && Math.abs(vx) > 0.3,
+          airborne: !ground,
+          power: dashT > 0,
+          lean: clamp(vx * 0.02, -0.14, 0.14),
+        });
         ctx.globalAlpha = 1;
         // Particles
         particles.forEach((pt) => {
@@ -581,7 +719,7 @@
             if (vy > 0 || dashT > 0) { f.alive = false; vy = -8; score += 3; setBest("rg_sonic_best", score); sfx.pop(); burst(f.x, f.y, "#fb7185"); updateHud(); }
             else if (invuln <= 0) {
               lives -= 1; invuln = 45; sfx.zap(); px = Math.max(40, px - 60); vy = -6; updateHud();
-              if (lives <= 0) { running = false; render(tr(`Out of lives! Rings collected: ${score}`, `انتهت القلوب! جمعت ${score} خاتماً.`)); return; }
+              if (lives <= 0) { running = false; sfx.lose(); render(tr(`Out of lives! Rings collected: ${score}`, `انتهت القلوب! جمعت ${score} خاتماً.`)); return; }
             }
           }
         }
@@ -667,6 +805,9 @@
       };
       const draw = () => {
         ctx.fillStyle = "#061522"; ctx.fillRect(0, 0, W * S, H * S);
+        ctx.fillStyle = "rgba(20, 184, 166, 0.07)";
+        ctx.font = "900 180px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("R", (W * S) / 2, (H * S) / 2);
         ctx.strokeStyle = "rgba(255,255,255,0.06)";
         for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
           ctx.strokeRect(c * S, r * S, S, S);
@@ -690,7 +831,7 @@
         if (cleared) { lines += cleared; score += cleared * 100; setBest("rg_tetris_best", score); sfx.ring(); hud(); }
         else sfx.hit();
         spawn();
-        if (hit(cur.x, cur.y, cur.m)) { running = false; clearInterval(timer); sfx.zap(); render(tr(`Stacked out! Score: ${score}`, `امتلأت الشاشة! النتيجة: ${score}`)); }
+        if (hit(cur.x, cur.y, cur.m)) { running = false; clearInterval(timer); sfx.lose(); render(tr(`Stacked out! Score: ${score}`, `امتلأت الشاشة! النتيجة: ${score}`)); }
       };
       const tickStep = () => { if (!running) return; if (!hit(cur.x, cur.y + 1, cur.m)) cur.y += 1; else lock(); draw(); };
       const act = (cmd) => {
@@ -774,11 +915,15 @@
             ctx.beginPath(); ctx.roundRect(ox, ln.y * C + 7, ln.w, 30, 8); ctx.fill();
           }
         }
-        // Frog
+        // REHAF Run Cartoon "R" hopping across the river!
         const px = fx * C + 22, py = fy * C + 22;
-        ctx.fillStyle = "#4ade80"; ctx.strokeStyle = "#103630"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(px, py, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#103630"; ctx.beginPath(); ctx.arc(px - 5, py - 5, 3, 0, Math.PI * 2); ctx.arc(px + 5, py - 5, 3, 0, Math.PI * 2); ctx.fill();
+        drawCartoonR(ctx, px, py - 2, {
+          scale: 0.64,
+          facing: 1,
+          phase: Date.now() * 0.008,
+          moving: running,
+          airborne: false,
+        });
       };
       const loop = () => {
         if (!running) return;
@@ -796,13 +941,13 @@
           if (ln.type === "car") {
             if (ln.objs.some((x) => fpx + 10 > x && fpx - 10 < x + ln.w)) {
               lives -= 1; sfx.zap(); resetFrog(); hud();
-              if (lives <= 0) { running = false; render(tr(`Squished! Score: ${score}`, `انتهت المحاولات! النتيجة: ${score}`)); return; }
+              if (lives <= 0) { running = false; sfx.lose(); render(tr(`Squished! Score: ${score}`, `انتهت المحاولات! النتيجة: ${score}`)); return; }
             }
           } else {
             const onLog = ln.objs.some((x) => fpx > x - 6 && fpx < x + ln.w + 6);
             if (!onLog) {
               lives -= 1; sfx.zap(); resetFrog(); hud();
-              if (lives <= 0) { running = false; render(tr(`Splash! Score: ${score}`, `سقطت في النهر! النتيجة: ${score}`)); return; }
+              if (lives <= 0) { running = false; sfx.lose(); render(tr(`Splash! Score: ${score}`, `سقطت في النهر! النتيجة: ${score}`)); return; }
             } else {
               fx = clamp(fx + ln.sp / C, 0, 10);
             }
@@ -835,7 +980,7 @@
   }
 
   // =========================================================
-  // 5. MAZE CHOMP (Classic Pac-Maze!)
+  // 5. R EATS E·H·A·F (REHAF Pac-Maze!)
   // =========================================================
   function mountPacman(g) {
     const box = stage();
@@ -850,22 +995,39 @@
       "#o...#...o#",
       "###########",
     ];
-    const H = MAP_RAW.length, W = MAP_RAW[0].length, S = 34;
-    let map = [], px = 5, py = 6, dx = 0, dy = 0, ndx = 0, ndy = 0, score = 0, fright = 0, timer = 0, running = false, chomp = 0;
+    const WORD = ["E", "H", "A", "F"];
+    const H = MAP_RAW.length, W = MAP_RAW[0].length, S = 38;
+    let map = [], px = 5, py = 6, dx = 0, dy = 0, ndx = 0, ndy = 0, facing = 1;
+    let score = 0, fright = 0, timer = 0, running = false, chomp = 0;
+    let eatenWord = new Set();
     let ghosts = [];
 
+    function spawnLetters() {
+      ghosts = [
+        { ch: "E", x: 1, y: 1, hx: 1, hy: 1, c: "#fb7185", eaten: false },
+        { ch: "H", x: 9, y: 1, hx: 9, hy: 1, c: "#38bdf8", eaten: false },
+        { ch: "A", x: 1, y: 7, hx: 1, hy: 7, c: "#c084fc", eaten: false },
+        { ch: "F", x: 9, y: 7, hx: 9, hy: 7, c: "#f97316", eaten: false },
+      ];
+    }
     function resetMap() {
       map = MAP_RAW.map((r) => r.split(""));
-      px = 5; py = 6; dx = 0; dy = 0; ndx = 0; ndy = 0; fright = 0;
-      ghosts = [{ x: 1, y: 1, c: "#fb7185" }, { x: 9, y: 1, c: "#38bdf8" }, { x: 5, y: 3, c: "#c084fc" }];
+      px = 5; py = 6; dx = 0; dy = 0; ndx = 0; ndy = 0; facing = 1; fright = 0;
+      eatenWord = new Set();
+      spawnLetters();
     }
     const wall = (x, y) => y < 0 || y >= H || x < 0 || x >= W || map[y][x] === "#";
+    const wordProgress = () => "R" + WORD.map((ch) => (eatenWord.has(ch) ? ch : "·")).join("");
 
-    function render(msg = tr("Chomp all pellets, grab glowing orbs & dodge 3 ghosts!", "التهم جميع النقاط واهرب من الأشباح!")) {
+    function render(msg = tr("Grab a glowing orb so Cartoon R can eat E, H, A, F!", "التقط كرة القوة ليتمكن R من أكل حروف E و H و A و F!")) {
       box.innerHTML = `
-        ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("BEST", "الأفضل"), val: getBest("rg_pac_best") }])}
+        ${headHtml(g, [
+          { label: tr("WORD", "الكلمة"), val: wordProgress() },
+          { label: tr("SCORE", "نقاط"), val: score },
+          { label: tr("BEST", "الأفضل"), val: getBest("rg_pac_best") },
+        ])}
         <div class="pro-body">
-          <div class="pro-canvas-wrap" style="max-width:390px"><canvas class="pro-canvas" id="rgCvs" width="${W*S}" height="${H*S}"></canvas></div>
+          <div class="pro-canvas-wrap" style="max-width:${W * S}px"><canvas class="pro-canvas" id="rgCvs" width="${W*S}" height="${H*S}"></canvas></div>
           ${msgHtml("info", msg)}
           <div class="rg-pad-row">
             <button type="button" class="rg-ctrl" data-p="-1,0">◀</button>
@@ -880,55 +1042,95 @@
       if (!map.length) resetMap();
       const hud = () => {
         const s = box.querySelectorAll(".pro-stat strong");
-        if (s[0]) s[0].textContent = String(score);
-        if (s[1]) s[1].textContent = String(getBest("rg_pac_best"));
+        if (s[0]) s[0].textContent = wordProgress();
+        if (s[1]) s[1].textContent = String(score);
+        if (s[2]) s[2].textContent = String(getBest("rg_pac_best"));
       };
       const draw = () => {
         ctx.fillStyle = "#050b18"; ctx.fillRect(0, 0, W * S, H * S);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const ch = map[y][x];
-          if (ch === "#") { ctx.fillStyle = "#1d4ed8"; ctx.fillRect(x * S + 3, y * S + 3, S - 6, S - 6); }
-          if (ch === ".") { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, 3.5, 0, Math.PI * 2); ctx.fill(); }
-          if (ch === "o") { ctx.fillStyle = "#5eead4"; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, 7.5, 0, Math.PI * 2); ctx.fill(); }
+          if (ch === "#") {
+            ctx.fillStyle = "#0f3d3e"; ctx.strokeStyle = "#2dd4bf"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(x * S + 3, y * S + 3, S - 6, S - 6, 7); ctx.fill(); ctx.stroke();
+          }
+          if (ch === ".") { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, 3.8, 0, Math.PI * 2); ctx.fill(); }
+          if (ch === "o") {
+            const pR = 7 + Math.sin(chomp * 0.7) * 1.6;
+            ctx.fillStyle = "#5eead4"; ctx.shadowColor = "#5eead4"; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(x * S + S / 2, y * S + S / 2, pR, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+          }
         }
-        // Ghosts
+        // Letter Ghosts: E, H, A, F!
         for (const gh of ghosts) {
+          if (gh.eaten) continue;
           const gx = gh.x * S + S / 2, gy = gh.y * S + S / 2;
-          ctx.fillStyle = fright > 0 ? "#2563eb" : gh.c;
-          ctx.beginPath(); ctx.arc(gx, gy, 11, Math.PI, 0); ctx.lineTo(gx + 11, gy + 11); ctx.lineTo(gx - 11, gy + 11); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(gx - 4, gy - 2, 3, 0, Math.PI * 2); ctx.arc(gx + 4, gy - 2, 3, 0, Math.PI * 2); ctx.fill();
+          drawLetterGhost(ctx, gx, gy, gh.ch, gh.c, fright > 0, chomp * 0.9 + gh.x);
         }
-        // Hero Chomp
+        // Hero: REHAF Run's Cartoon "R"!
         const hx = px * S + S / 2, hy = py * S + S / 2;
-        const ang = dx === -1 ? Math.PI : dy === -1 ? -Math.PI / 2 : dy === 1 ? Math.PI / 2 : 0;
-        const mouth = chomp % 2 === 0 ? 0.5 : 0.1;
-        ctx.fillStyle = "#fde047";
-        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.arc(hx, hy, 12, ang + mouth, ang + Math.PI * 2 - mouth); ctx.closePath(); ctx.fill();
+        drawCartoonR(ctx, hx, hy, {
+          scale: 0.62,
+          facing,
+          phase: chomp * 1.4,
+          moving: dx !== 0 || dy !== 0,
+          power: fright > 0,
+          chomp: chomp % 2 === 0 && (dx !== 0 || dy !== 0),
+        });
       };
       const step = () => {
         if (!running) return;
         chomp += 1;
         if (!wall(px + ndx, py + ndy)) { dx = ndx; dy = ndy; }
+        if (dx !== 0) facing = dx < 0 ? -1 : 1;
         if (!wall(px + dx, py + dy)) { px += dx; py += dy; }
         const cell = map[py][px];
         if (cell === ".") { map[py][px] = " "; score += 10; sfx.click(); }
-        if (cell === "o") { map[py][px] = " "; score += 50; fright = 20; sfx.ring(); }
+        if (cell === "o") { map[py][px] = " "; score += 50; fright = 26; sfx.ring(); }
         if (fright > 0) fright -= 1;
+
+        const handleEat = (gh) => {
+          if (fright > 0) {
+            const nextNeeded = WORD.find((c) => !eatenWord.has(c));
+            score += gh.ch === nextNeeded ? 250 : 100;
+            eatenWord.add(gh.ch);
+            gh.eaten = true;
+            sfx.win();
+            if (WORD.every((c) => eatenWord.has(c))) {
+              score += 500;
+              setBest("rg_pac_best", score);
+              hud();
+              running = false; clearInterval(timer);
+              render(tr(`🎉 R ate all of E·H·A·F — REHAF complete! Score: ${score}`, `🎉 أكل R كل حروف E·H·A·F واكتملت رَهَف! النتيجة: ${score}`));
+              return true;
+            }
+            return false;
+          }
+          running = false; clearInterval(timer); sfx.lose(); setBest("rg_pac_best", score);
+          render(tr(`Caught by "${gh.ch}"! Score: ${score} — grab a teal orb to eat E·H·A·F!`, `أمسك بك الحرف "${gh.ch}"! النتيجة: ${score} — التقط كرة القوة لتأكل الحروف!`));
+          return true;
+        };
+
         for (const gh of ghosts) {
+          if (gh.eaten) continue;
+          if (gh.x === px && gh.y === py) {
+            if (handleEat(gh)) return;
+            continue;
+          }
           const opts = [[1,0],[-1,0],[0,1],[0,-1]].filter(([ax, ay]) => !wall(gh.x + ax, gh.y + ay));
           if (opts.length) {
             opts.sort((a, b) => Math.hypot(gh.x + a[0] - px, gh.y + a[1] - py) - Math.hypot(gh.x + b[0] - px, gh.y + b[1] - py));
-            const pickMove = (fright > 0 || Math.random() < 0.45) ? opts[rand(0, opts.length - 1)] : opts[0];
-            gh.x += pickMove[0]; gh.y += pickMove[1];
+            const move = fright > 0 ? opts[opts.length - 1] : (Math.random() < 0.45 ? opts[rand(0, opts.length - 1)] : opts[0]);
+            gh.x += move[0]; gh.y += move[1];
           }
-          if (gh.x === px && gh.y === py) {
-            if (fright > 0) { score += 100; gh.x = 5; gh.y = 3; sfx.pop(); }
-            else { running = false; clearInterval(timer); sfx.zap(); setBest("rg_pac_best", score); render(tr(`Caught by a ghost! Score: ${score}`, `أمسك بك الشبح! النتيجة: ${score}`)); return; }
-          }
+          if (gh.x === px && gh.y === py && handleEat(gh)) return;
         }
         setBest("rg_pac_best", score); hud();
         if (!map.some((r) => r.includes(".") || r.includes("o"))) {
-          running = false; clearInterval(timer); sfx.win(); render(tr(`Maze cleared! Score: ${score}`, `أنهيت المتاهة! النتيجة: ${score}`)); return;
+          running = false; clearInterval(timer); sfx.win();
+          render(tr(`Maze cleared! Word: ${wordProgress()} · Score: ${score}`, `أنهيت المتاهة! النتيجة: ${score}`));
+          return;
         }
         draw();
       };
@@ -989,11 +1191,15 @@
         for (const rk of rocks) { ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.stroke(); }
         // Bullets
         ctx.fillStyle = "#fde047"; for (const b of bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill(); }
-        // Ship
-        ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a);
-        ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-12, -10); ctx.lineTo(-8, 0); ctx.lineTo(-12, 10); ctx.closePath(); ctx.stroke();
-        if (keys.th) { ctx.strokeStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(-20, 0); ctx.lineTo(-10, 4); ctx.stroke(); }
+        // Cartoon R piloting a tiny thruster rocket!
+        ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.a + Math.PI / 2);
+        if (keys.th) {
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath(); ctx.moveTo(-6, 16); ctx.lineTo(0, 29 + Math.random() * 6); ctx.lineTo(6, 16); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(94, 234, 212, 0.22)"; ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawCartoonR(ctx, 0, 1, { scale: 0.56, facing: 1, airborne: true, power: keys.th });
         ctx.restore();
       };
       const loop = () => {
@@ -1016,7 +1222,7 @@
             }
           }
           if (!rk.dead && Math.hypot(ship.x - rk.x, ship.y - rk.y) < rk.r + 10) {
-            running = false; sfx.zap(); render(tr(`Hull hit! Final score: ${score}`, `تحطمت السفينة! النتيجة: ${score}`)); return;
+            running = false; sfx.lose(); render(tr(`Hull hit! Final score: ${score}`, `تحطمت السفينة! النتيجة: ${score}`)); return;
           }
         }
         rocks = [...rocks.filter((r) => !r.dead), ...addRocks];
@@ -1099,10 +1305,10 @@
         if (ch === "G") { ctx.fillStyle = "#fde047"; ctx.font = "900 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡", x * S + S / 2, y * S + S / 2 + 6); }
       }
       const bx = bot.x * S + S / 2, by = bot.y * S + S / 2;
-      ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(bx, by, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       const [dx, dy] = DIRS[bot.d];
-      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(bx + dx * 10, by + dy * 10, 5, 0, Math.PI * 2); ctx.fill();
+      drawCartoonR(ctx, bx, by, { scale: 0.72, facing: dx < 0 ? -1 : 1, moving: execIdx >= 0, phase: execIdx * 1.3 });
+      ctx.fillStyle = "#fde047"; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx + dx * 19, by + dy * 19, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
       box.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => { if (queue.length < 12) { queue.push(b.getAttribute("data-add")); sfx.click(); render(); } }));
       box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { queue.splice(Number(b.getAttribute("data-rm")), 1); render(); }));
@@ -1117,7 +1323,7 @@
           if (i >= queue.length) {
             clearInterval(timer);
             if (bot.x === lv.goal[0] && bot.y === lv.goal[1]) { setBest("rg_bot_wins", getBest("rg_bot_wins") + 1); sfx.win(); msg = tr("🎉 Goal reached! Bot fully charged!", "🎉 وصل الروبوت إلى منصة الشحن!"); }
-            else { sfx.zap(); msg = tr("Almost! Adjust your program and run again.", "اقتربت! عدّل الأوامر وأعد التشغيل."); }
+            else { sfx.lose(); msg = tr("Almost! Adjust your program and run again.", "اقتربت! عدّل الأوامر وأعد التشغيل."); }
             render(); return;
           }
           execIdx = i; const cmd = queue[i]; i += 1;
@@ -1211,7 +1417,7 @@
           if (simDay >= TOTAL) {
             clearInterval(timer);
             if (e2.size === 0 && me <= TOTAL) { setBest("rg_pm_wins", getBest("rg_pm_wins") + 1); sfx.win(); msg = tr("🎉 Project Delivered On Time with ZERO clashes!", "🎉 تم تسليم المشروع في موعده دون أي تعارض!"); }
-            else { sfx.zap(); msg = tr(`⚠️ Fix red dependency clashes or shorten finish (${me}d > ${TOTAL}d)!`, `⚠️ عالج التعارضات الحمراء أو اضغط المدة (${me}d)!`); }
+            else { sfx.lose(); msg = tr(`⚠️ Fix red dependency clashes or shorten finish (${me}d > ${TOTAL}d)!`, `⚠️ عالج التعارضات الحمراء أو اضغط المدة (${me}d)!`); }
           }
           render();
         }, 160);
@@ -1258,6 +1464,8 @@
           ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.arc(b.x - 5, b.y - 5, 5, 0, Math.PI * 2); ctx.fill();
         }
         if (shot) { ctx.fillStyle = shot.c; ctx.beginPath(); ctx.arc(shot.x, shot.y, R, 0, Math.PI * 2); ctx.fill(); }
+        // Cartoon R peeking beside the cannon aiming with you!
+        drawCartoonR(ctx, 214, 294, { scale: 0.62, facing: Math.cos(aim) < -0.15 ? -1 : 1, moving: false });
         // Cannon bubble
         ctx.fillStyle = nextCol; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(260, 294, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1339,9 +1547,10 @@
         ctx.fillStyle = "#fb7185"; ctx.fillRect(512, 102, 8, 96);
         // Trail
         trail.forEach((pt, i) => { ctx.fillStyle = `rgba(255,255,255,${i / 18})`; ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2); ctx.fill(); });
-        // Strikers & Puck
-        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fb7185"; ctx.beginPath(); ctx.arc(ai.x, ai.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Strikers & Puck (Team R yellow striker!)
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = INK; ctx.font = "900 19px 'Fredoka', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("R", p.x, p.y + 1);
+        ctx.fillStyle = "#fb7185"; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(ai.x, ai.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(pk.x, pk.y, 12, 0, Math.PI * 2); ctx.fill();
       };
       const loop = () => {
@@ -1356,7 +1565,7 @@
         if (pk.x < 0) { as += 1; sfx.zap(); hud(); resetPuck(1); }
         if (pk.x > 520) { ps += 1; sfx.ring(); hud(); resetPuck(-1); }
         if (ps >= 5 || as >= 5) {
-          running = false; if (ps >= 5) { setBest("rg_hk_wins", getBest("rg_hk_wins") + 1); sfx.win(); }
+          running = false; if (ps >= 5) { setBest("rg_hk_wins", getBest("rg_hk_wins") + 1); sfx.win(); } else { sfx.lose(); }
           render(ps >= 5 ? tr("🎉 Goal Champion! You won!", "🎉 بطل الهوكي — فزت بالمباراة!") : tr("CPU won — rematch!", "فاز الحاسوب — إعادة؟")); return;
         }
         draw(); raf = requestAnimationFrame(loop);
@@ -1385,15 +1594,29 @@
       t.classList.toggle("is-selected", s); t.setAttribute("aria-pressed", s ? "true" : "false");
     });
 
+    const helpers = { tr, esc, clamp, sfx, headHtml, msgHtml, onClean, runCleanups, setBest, getBest, getLang };
     switch (id) {
-      case "rg_circuit": mountCircuitLab(g); break;
+      case "rg_circuit":
+        if (typeof window.REHAF_mountCircuitLab === "function") window.REHAF_mountCircuitLab(stage(), g, helpers);
+        else mountCircuitLab(g);
+        break;
       case "rg_sonic": mountEmeraldSprint(g); break;
       case "rg_tetris": mountTetris(g); break;
       case "rg_frogger": mountFrogger(g); break;
       case "rg_pacman": mountPacman(g); break;
       case "rg_asteroids": mountAsteroids(g); break;
       case "rg_codebot": mountCodeBot(g); break;
-      case "rg_gantt": mountGanttSim(g); break;
+      case "rg_gantt":
+        if (typeof window.REHAF_mountProjectCity === "function") {
+          window.REHAF_mountProjectCity(stage(), g, helpers, () => {
+            if (typeof window.REHAF_mountPMSim === "function") window.REHAF_mountPMSim(stage(), g, helpers);
+          });
+        } else if (typeof window.REHAF_mountPMSim === "function") {
+          window.REHAF_mountPMSim(stage(), g, helpers);
+        } else {
+          mountGanttSim(g);
+        }
+        break;
       case "rg_bubbles": mountBubbles(g); break;
       case "rg_hockey": mountAirHockey(g); break;
     }

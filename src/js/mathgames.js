@@ -115,7 +115,18 @@
     good: () => { beep(523, 523, 0.07, "triangle", 0.08, 0); beep(784, 784, 0.13, "triangle", 0.08, 0.06); },
     bad: () => beep(210, 120, 0.16, "sawtooth", 0.06),
     pop: () => beep(360, 560, 0.08, "sine", 0.07),
-    win: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, f, 0.14, "triangle", 0.08, i * 0.075))
+    win: () => {
+      beep(523.25, 523.25, 0.11, "triangle", 0.08, 0);
+      beep(659.25, 659.25, 0.11, "triangle", 0.08, 0.09);
+      beep(783.99, 783.99, 0.12, "triangle", 0.08, 0.18);
+      beep(1046.5, 1046.5, 0.36, "triangle", 0.09, 0.27);
+    },
+    lose: () => {
+      beep(293.66, 293.66, 0.24, "sawtooth", 0.055, 0);
+      beep(277.18, 277.18, 0.24, "sawtooth", 0.055, 0.26);
+      beep(261.63, 261.63, 0.24, "sawtooth", 0.055, 0.52);
+      beep(246.94, 212, 0.62, "sawtooth", 0.06, 0.78);
+    }
   };
 
   function getNum(key) {
@@ -432,7 +443,7 @@
         SFX.win();
       } else if (!canMove(grid)) {
         status = "over";
-        SFX.bad();
+        SFX.lose();
       }
       render();
     }
@@ -1072,6 +1083,7 @@
 
     function gameOver() {
       pause();
+      SFX.lose();
       if (score > getNum(BEST_KEY)) setNum(BEST_KEY, score);
       updateHud();
       const d = I18N[getLang()];

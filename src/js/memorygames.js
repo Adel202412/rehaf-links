@@ -109,9 +109,18 @@
       tone(659.25, 0.18, "triangle", 0.07, 0.09);
     },
     win: () => {
-      tone(523.25, 0.14, "triangle", 0.07, 0);
-      tone(659.25, 0.14, "triangle", 0.07, 0.1);
-      tone(783.99, 0.28, "triangle", 0.08, 0.2);
+      tone(523.25, 0.11, "triangle", 0.08, 0);
+      tone(659.25, 0.11, "triangle", 0.08, 0.09);
+      tone(783.99, 0.12, "triangle", 0.08, 0.18);
+      tone(1046.5, 0.38, "triangle", 0.09, 0.27);
+      tone(783.99, 0.36, "sine", 0.05, 0.27);
+    },
+    lose: () => {
+      tone(293.66, 0.24, "sawtooth", 0.055, 0);
+      tone(277.18, 0.24, "sawtooth", 0.055, 0.26);
+      tone(261.63, 0.24, "sawtooth", 0.055, 0.52);
+      tone(246.94, 0.58, "sawtooth", 0.06, 0.78);
+      tone(220.0, 0.52, "triangle", 0.045, 0.86);
     },
     bad: () => {
       tone(280, 0.16, "sine", 0.06, 0);
@@ -253,56 +262,56 @@
   ];
   const HM_WORDS = {
     en: [
-      { word: "TEAPOT", cat: "Home & Kitchen" },
-      { word: "GARDEN", cat: "Nature" },
-      { word: "LANTERN", cat: "Memories" },
-      { word: "COMPASS", cat: "Travel" },
-      { word: "DESERT", cat: "UAE & Heritage" },
-      { word: "FALCON", cat: "UAE & Heritage" },
-      { word: "LIBRARY", cat: "Reading" },
-      { word: "POSTCARD", cat: "Memories" },
-      { word: "CINNAMON", cat: "Kitchen" },
-      { word: "MOUNTAIN", cat: "Nature" },
-      { word: "HARBOR", cat: "Places" },
-      { word: "MORNING COFFEE", cat: "Daily Joy" },
-      { word: "GOLDEN SUNSET", cat: "Nature" },
-      { word: "FAMILY HOME", cat: "Warmth" },
-      { word: "POCKET WATCH", cat: "Classics" },
-      { word: "PEARL DIVER", cat: "UAE & Heritage" },
-      { word: "OLIVE TREE", cat: "Nature" },
-      { word: "RADIO SONG", cat: "Memories" },
-      { word: "PHOTO ALBUM", cat: "Memories" },
-      { word: "SEA BREEZE", cat: "Nature" },
-      { word: "FRESH BREAD", cat: "Kitchen" },
-      { word: "DATE PALM", cat: "UAE & Heritage" },
-      { word: "SILVER MOON", cat: "Sky" },
-      { word: "NOTEBOOK", cat: "Reading" },
+      { word: "TEAPOT", cat: "Home & Kitchen", hint: "A vessel with a spout used to steep and pour warm tea." },
+      { word: "GARDEN", cat: "Nature", hint: "A peaceful outdoor space full of flowers, herbs, or fruit trees." },
+      { word: "LANTERN", cat: "Memories", hint: "A portable warm light once carried at night or hung in courtyards." },
+      { word: "COMPASS", cat: "Travel", hint: "A trusty navigation tool whose needle always points north." },
+      { word: "DESERT", cat: "UAE & Heritage", hint: "Golden rolling sand dunes stretching under a wide bright sky." },
+      { word: "FALCON", cat: "UAE & Heritage", hint: "A swift, proud bird of prey deeply loved in Gulf heritage." },
+      { word: "LIBRARY", cat: "Reading", hint: "A quiet place lined with shelves of books waiting to be read." },
+      { word: "POSTCARD", cat: "Memories", hint: "A small picture card mailed home from a memorable trip." },
+      { word: "CINNAMON", cat: "Kitchen", hint: "A fragrant warm brown spice curled into sticks for baking and tea." },
+      { word: "MOUNTAIN", cat: "Nature", hint: "A tall rocky peak rising high above valleys and clouds." },
+      { word: "HARBOR", cat: "Places", hint: "Sheltered coastal waters where wooden dhows and boats rest safely." },
+      { word: "MORNING COFFEE", cat: "Daily Joy", hint: "A comforting warm cup enjoyed at sunrise to begin the day." },
+      { word: "GOLDEN SUNSET", cat: "Nature", hint: "The glowing amber sky each evening as the sun dips below the horizon." },
+      { word: "FAMILY HOME", cat: "Warmth", hint: "The cherished house where loved ones gather, laugh, and share meals." },
+      { word: "POCKET WATCH", cat: "Classics", hint: "A classic chained timepiece kept neatly inside a coat pocket." },
+      { word: "PEARL DIVER", cat: "UAE & Heritage", hint: "A brave seafarer who dove deep into the Gulf for gleaming treasures." },
+      { word: "OLIVE TREE", cat: "Nature", hint: "A hardy, silver-leafed tree treasured for its oil and longevity." },
+      { word: "RADIO SONG", cat: "Memories", hint: "A nostalgic tune crackling warmly out of an old broadcast dial." },
+      { word: "PHOTO ALBUM", cat: "Memories", hint: "A keepsake book filled with printed snapshots of cherished years." },
+      { word: "SEA BREEZE", cat: "Nature", hint: "A cool gentle wind blowing softly off the water on a warm afternoon." },
+      { word: "FRESH BREAD", cat: "Kitchen", hint: "Warm golden loaves straight out of the oven smelling delicious." },
+      { word: "DATE PALM", cat: "UAE & Heritage", hint: "A tall desert oasis tree bearing sweet, nourishing fruit." },
+      { word: "SILVER MOON", cat: "Sky", hint: "A luminous crescent or full glow lighting up the quiet night sky." },
+      { word: "NOTEBOOK", cat: "Reading", hint: "Bound blank pages for jotting down recipes, thoughts, or lists." },
     ],
     ar: [
-      { word: "فنجان قهوة", cat: "البيت والضيافة" },
-      { word: "نخلة", cat: "تراث الإمارات" },
-      { word: "صقر", cat: "تراث الإمارات" },
-      { word: "صحراء", cat: "الطبيعة" },
-      { word: "بستان", cat: "الطبيعة" },
-      { word: "مكتبة", cat: "القراءة" },
-      { word: "زيتون", cat: "الطبيعة" },
-      { word: "مذياع", cat: "ذكريات زمان" },
-      { word: "ساعة جيب", cat: "كلاسيكيات" },
-      { word: "غواص لؤلؤ", cat: "تراث الإمارات" },
-      { word: "خبز طازج", cat: "المطبخ" },
-      { word: "شروق الشمس", cat: "الطبيعة" },
-      { word: "بوصلة", cat: "السفر" },
-      { word: "نسيم البحر", cat: "الطبيعة" },
-      { word: "حديقة", cat: "الطبيعة" },
-      { word: "ياسمين", cat: "الزهور" },
-      { word: "فانوس", cat: "ذكريات زمان" },
-      { word: "دفتر ذكريات", cat: "ذكريات زمان" },
-      { word: "قهوة عربية", cat: "البيت والضيافة" },
-      { word: "تمر", cat: "المطبخ" },
-      { word: "قمر منير", cat: "السماء" },
-      { word: "صداقة", cat: "القيم" },
-      { word: "رسالة", cat: "ذكريات زمان" },
-      { word: "خيمة", cat: "تراث الإمارات" },
+      { word: "فنجان قهوة", cat: "البيت والضيافة", hint: "كوب صغير دافئ يُقدَّم للضيوف رمزاً للكرم والضيافة." },
+      { word: "نخلة", cat: "تراث الإمارات", hint: "شجرة باسقة في الواحات والصحراء تعطينا الرطب والتمر." },
+      { word: "صقر", cat: "تراث الإمارات", hint: "طائر جارح سريع وشجاع يُعدّ رمزاً عريقاً للتراث العربي." },
+      { word: "صحراء", cat: "الطبيعة", hint: "كثبان رملية ذهبية واسعة تحت سماء صافية ومشرقة." },
+      { word: "بستان", cat: "الطبيعة", hint: "أرض خضراء مليئة بالأشجار المثمرة والزهور العطرة." },
+      { word: "مكتبة", cat: "القراءة", hint: "مكان هادئ تصطفّ فيه أرفف الكتب والقصص والمعرفة." },
+      { word: "زيتون", cat: "الطبيعة", hint: "شجرة مباركة معمرة يُعصر من ثمارها زيت ذهبي مفيد." },
+      { word: "مذياع", cat: "ذكريات زمان", hint: "جهاز كلاسيكي نستمع عبره للأخبار والأغاني القديمة." },
+      { word: "ساعة جيب", cat: "كلاسيكيات", hint: "ساعة أنيقة ذات سلسلة كانت تُحفظ قديماً داخل الجيب." },
+      { word: "غواص لؤلؤ", cat: "تراث الإمارات", hint: "بحّار شجاع كان يغوص في أعماق الخليج بحثاً عن اللآلئ." },
+      { word: "خبز طازج", cat: "المطبخ", hint: "أرغفة ساخنة خارجة للتو من الفرن برائحة شهية." },
+      { word: "شروق الشمس", cat: "الطبيعة", hint: "بداية الصباح الجميلة عندما تشرق الأشعة الذهبية." },
+      { word: "بوصلة", cat: "السفر", hint: "أداة ملاحية تشير إبرتها دائماً نحو جهة الشمال." },
+      { word: "نسيم البحر", cat: "الطبيعة", hint: "هواء عليل لطيف يهبّ من جهة الشاطئ وقت العصر." },
+      { word: "حديقة", cat: "الطبيعة", hint: "مساحة مريحة للجلوس بين الورود والأشجار الخضراء." },
+      { word: "ياسمين", cat: "الزهور", hint: "زهرة بيضاء رقيقة معروفة برائحتها العطرة الهادئة." },
+      { word: "فانوس", cat: "ذكريات زمان", hint: "مصباح تراثي دافئ ينير الليالي والمجالس القديمة." },
+      { word: "دفتر ذكريات", cat: "ذكريات زمان", hint: "صفحات ندوّن فيها أجمل القصص واللحظات التي لا تُنسى." },
+      { word: "قهوة عربية", cat: "البيت والضيافة", hint: "مشروب تقليدي أصيل بالهيل يُقدَّم في الدلّة والفنجان." },
+      { word: "تمر", cat: "المطبخ", hint: "ثمرة حلوة ومغذية تُجنى من النخيل وتُقدَّم مع القهوة." },
+      { word: "قمر منير", cat: "السماء", hint: "نور فضي هادئ يضيء سماء الليل الصافية." },
+      { word: "صداقة", cat: "القيم", hint: "علاقة مودة ووفاء تدوم طويلاً بين الناس." },
+      { word: "رسالة", cat: "ذكريات زمان", hint: "كلمات مكتوبة بخط اليد تُرسَل عبر البريد للأحباب." },
+      { word: "خيمة", cat: "تراث الإمارات", hint: "مأوى تقليدي يجمع الأهل في رحلات البر والمناسبات." },
     ],
   };
 
@@ -337,6 +346,7 @@
       guessed: new Set(),
       wrong: 0,
       hintsLeft: 2,
+      showClue: false,
       streak: 0,
       status: "playing", // playing | won | lost
       msg: null,
@@ -354,6 +364,7 @@
       state.guessed = new Set();
       state.wrong = 0;
       state.hintsLeft = 2;
+      state.showClue = false;
       state.status = "playing";
       state.msg = null;
       render();
@@ -379,8 +390,8 @@
         }
       } else {
         state.wrong += 1;
-        sfx.bad();
         if (state.wrong >= MAX_WRONG) {
+          sfx.lose();
           state.status = "lost";
           state.streak = 0;
           state.msg = {
@@ -391,6 +402,7 @@
             ),
           };
         } else {
+          sfx.bad();
           const left = MAX_WRONG - state.wrong;
           state.msg = {
             kind: "bad",
@@ -410,6 +422,12 @@
       guess(reveal);
     }
 
+    function toggleClue() {
+      state.showClue = !state.showClue;
+      sfx.tap();
+      render();
+    }
+
     function render() {
       const panel = getPanel("hangman");
       if (!panel) return;
@@ -419,6 +437,7 @@
         state.guessed = new Set();
         state.wrong = 0;
         state.hintsLeft = 2;
+        state.showClue = false;
         state.status = "playing";
         state.msg = null;
       }
@@ -457,6 +476,7 @@
         <div class="mem-body">
           <div class="mem-card-box">
             <div class="mem-kicker">${esc(tr("Category", "الفئة"))}: ${esc(state.item.cat)}</div>
+            ${state.showClue || state.status !== "playing" ? `<div class="mem-feedback is-info" style="margin:0.5rem auto 0.25rem;max-width:460px;">📝 <strong>${esc(tr("Clue", "الوصف"))}:</strong> ${esc(state.item.hint || "")}</div>` : ""}
             <div class="mem-hm-layout">
               <div class="mem-hm-svg-wrap">${hangmanSvg(state.wrong)}</div>
               <div>
@@ -468,8 +488,11 @@
           <div class="mem-kbd" dir="${state.lang === "ar" ? "rtl" : "ltr"}">${keysHtml}</div>
           <div class="mem-toolbar">
             <div class="mem-btn-row">
+              <button type="button" class="mem-btn mem-btn--amber" data-hm-clue>
+                📝 ${esc(state.showClue ? tr("Hide Description", "إخفاء الوصف") : tr("Show Description", "وصف الكلمة"))}
+              </button>
               <button type="button" class="mem-btn mem-btn--amber" data-hm-hint ${state.status !== "playing" || state.hintsLeft <= 0 ? "disabled" : ""}>
-                💡 ${esc(tr(`Hint (${state.hintsLeft})`, `تلميح (${state.hintsLeft})`))}
+                💡 ${esc(tr(`Reveal Letter (${state.hintsLeft})`, `كشف حرف (${state.hintsLeft})`))}
               </button>
               <button type="button" class="mem-btn mem-btn--primary" data-hm-new>
                 ${esc(state.status === "playing" ? tr("New Word", "كلمة جديدة") : tr("Play Next Word", "الكلمة التالية"))}
@@ -482,6 +505,7 @@
       panel.querySelectorAll("[data-hm-key]").forEach((btn) => {
         btn.addEventListener("click", () => guess(btn.getAttribute("data-hm-key")));
       });
+      panel.querySelector("[data-hm-clue]")?.addEventListener("click", toggleClue);
       panel.querySelector("[data-hm-hint]")?.addEventListener("click", useHint);
       panel.querySelector("[data-hm-new]")?.addEventListener("click", () => {
         sfx.tap();

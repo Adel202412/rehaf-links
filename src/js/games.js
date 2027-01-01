@@ -173,6 +173,12 @@
       tone(250, 120, 0.15, "sawtooth", 0.07, 0);
       tone(170, 70, 0.22, "sawtooth", 0.07, 0.12);
     },
+    lose: () => {
+      tone(293.66, 293.66, 0.24, "sawtooth", 0.06, 0);
+      tone(277.18, 277.18, 0.24, "sawtooth", 0.06, 0.26);
+      tone(261.63, 261.63, 0.24, "sawtooth", 0.06, 0.52);
+      tone(246.94, 212, 0.62, "sawtooth", 0.065, 0.78);
+    },
     clear: () => [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.09, i * 0.085))
   };
 
@@ -614,6 +620,7 @@
     lives -= 1;
     spawnParticles(player.x + player.w / 2, player.y + player.h / 2, ["#fb7185", "#fde047", "#ffffff"], 16, 210);
     if (lives <= 0) {
+      SFX.lose();
       saveBest(score);
       mode = "gameover";
       updateHud();

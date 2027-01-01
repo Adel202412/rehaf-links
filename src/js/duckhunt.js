@@ -346,15 +346,16 @@
   }
 
   function playRoundClear() {
-    [523, 659, 784, 1046, 784, 1046].forEach((f, i) => {
-      playTone(f, i === 5 ? 0.28 : 0.1, "square", 0.06, i * 0.1);
+    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
+      playTone(f, i === 5 ? 0.34 : 0.1, "triangle", 0.075, i * 0.095);
     });
   }
 
   function playGameOver() {
-    [392, 349, 311, 261].forEach((f, i) => {
-      playTone(f, 0.2, "sawtooth", 0.055, i * 0.16);
-    });
+    playTone(293.66, 0.24, "sawtooth", 0.055, 0.65);
+    playTone(277.18, 0.24, "sawtooth", 0.055, 0.91);
+    playTone(261.63, 0.24, "sawtooth", 0.055, 1.17);
+    playTone(246.94, 0.6, "sawtooth", 0.06, 1.43, 212);
   }
 
   function getPassQuota(r) {
@@ -537,6 +538,7 @@
       dog.timer = 0;
       dog.laughSfxTimer = 0.9;
       playDogLaugh(false);
+      playGameOver();
     }
     updateHud();
     showOverlay();
