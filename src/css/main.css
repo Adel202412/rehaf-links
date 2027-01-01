@@ -2742,6 +2742,9 @@ html.modal-open .rehaf-faq-launcher {
   place-items: center;
   cursor: pointer;
   transition: background-color 110ms ease, color 110ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -3003,6 +3006,9 @@ html.modal-open .rehaf-faq-launcher {
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 26, 23, 0.22);
   transition: transform 120ms ease, background-color 140ms ease, opacity 140ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -4207,6 +4213,10 @@ html[lang="ar"] .arcade-body {
   display: grid;
   place-items: center;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .kakuro-cell.is-selected {
@@ -4369,6 +4379,10 @@ html[lang="ar"] .arcade-body {
   cursor: pointer;
   padding: 0;
   transition: filter 100ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ken-cell.is-selected {
@@ -6742,11 +6756,14 @@ html[lang="ar"] .arcade-body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
   max-width: 340px;
   margin: 0 auto;
 }
 
 .pro-mole-hole {
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1 / 1;
   border-radius: 18px;
   border: 3px solid #103630;
@@ -6756,6 +6773,8 @@ html[lang="ar"] .arcade-body {
   place-items: center;
   cursor: pointer;
   color: #ffffff;
+  padding: 0;
+  touch-action: manipulation;
 }
 
 .pro-mole-hole.is-up {
@@ -6766,6 +6785,7 @@ html[lang="ar"] .arcade-body {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
   max-width: 390px;
   margin: 0 auto;
   padding: 10px;
@@ -6775,6 +6795,8 @@ html[lang="ar"] .arcade-body {
 }
 
 .pro-c4-cell {
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   border: 2px solid #1e3a8a;
@@ -6785,6 +6807,7 @@ html[lang="ar"] .arcade-body {
   place-items: center;
   font: 900 18px/1 'Fredoka', sans-serif;
   color: #103630;
+  touch-action: manipulation;
 }
 
 .pro-c4-cell.is-p1 { background: #fde047; border-color: #ca8a04; }
@@ -6794,11 +6817,14 @@ html[lang="ar"] .arcade-body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  width: 100%;
   max-width: 290px;
   margin: 0 auto;
 }
 
 .pro-ttt-cell {
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1 / 1;
   border-radius: 14px;
   border: 2.5px solid #103630;
@@ -6806,7 +6832,14 @@ html[lang="ar"] .arcade-body {
   color: #ffffff;
   font-size: 2.2rem;
   font-weight: 900;
+  line-height: 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pro-ttt-cell.is-x { color: #fde047; }
@@ -6816,11 +6849,14 @@ html[lang="ar"] .arcade-body {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  width: 100%;
   max-width: 350px;
   margin: 0 auto;
 }
 
 .pro-mine-cell {
+  width: 100%;
+  min-width: 0;
   aspect-ratio: 1 / 1;
   border-radius: 8px;
   border: 2px solid #103630;
@@ -6828,7 +6864,17 @@ html[lang="ar"] .arcade-body {
   color: #ffffff;
   font-size: 1rem;
   font-weight: 900;
+  line-height: 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pro-mine-cell.is-open { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
@@ -6839,6 +6885,7 @@ html[lang="ar"] .arcade-body {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
   max-width: 480px;
   margin: 12px auto 0;
 }
@@ -7040,10 +7087,14 @@ html[lang="ar"] .arcade-body {
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 4px 0 #103630;
-  touch-action: manipulation;
+  touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 60ms ease, box-shadow 60ms ease;
 }
-.rg-ctrl:active { transform: translateY(2px); box-shadow: 0 2px 0 #103630; }
+.rg-ctrl.is-pressed,
+.rg-ctrl:active { transform: translateY(3px); box-shadow: 0 1px 0 #103630; }
 .rg-ctrl--gold { background: #fde047; }
 .rg-ctrl--teal { background: #5eead4; }
 .rg-ctrl--red { background: #fb7185; color: #fff; }

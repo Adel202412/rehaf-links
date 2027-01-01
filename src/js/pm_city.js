@@ -24,7 +24,6 @@
     { id: "qa",       icon: "🛡️", cost: 40, power: -6,  water: 0,  rev: -1, prog: 1, en: "QA Tower",    ar: "برج الجودة",  hint: { en: "Cuts disaster & defect risk!", ar: "يحمي المدينة من الأعطال والتدقيق" } },
     { id: "park",     icon: "🌳", cost: 20, power: 0,   water: -2, rev: 0,  prog: 0, en: "Eco Park",    ar: "حديقة بيئية", hint: { en: "+8% Morale & calms risk heat", ar: "+8% معنويات ويخفض المخاطر" } },
     { id: "fix",      icon: "🚒", cost: 0,  power: 0,   water: 0,  rev: 0,  prog: 0, en: "Repair Crew", ar: "فريق إصلاح",  hint: { en: "Click burning/faulty tile ($20K)", ar: "اضغط على مبنى مشتعل لإصلاحه (20K$)" } },
-    { id: "doze",     icon: "🔨", cost: 0,  power: 0,   water: 0,  rev: 0,  prog: 0, en: "Bulldoze",    ar: "هدم",         hint: { en: "Clear tile (50% refund)", ar: "إزالة المبنى واسترداد 50%" } },
   ];
   const TOOL_MAP = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
 
@@ -268,10 +267,22 @@
       updateHud();
     }
 
+    function dozeAt(r, c) {
+      if (r < 0 || r >= N || c < 0 || c >= N) return;
+      const cell = grid[r][c];
+      if (!cell.type || cell.type === "hq") return;
+      const refund = Math.round((TOOL_MAP[cell.type]?.cost || 10) * 0.5);
+      cell.type = null; cell.fire = false;
+      cash += refund;
+      spawnPuff(r, c, "#cbd5e1", 9);
+      addFloater(r, c, `+$${refund}K`, "#fde047");
+      sfx.click(); recalc(); respawnTrucks(); updateHud();
+    }
+
     function placeAt(r, c) {
       if (r < 0 || r >= N || c < 0 || c >= N) return;
       const cell = grid[r][c];
-      if (cell.terrain === "water" && tool !== "road" && tool !== "doze") {
+      if (cell.terrain === "water" && tool !== "road") {
         sfx.zap(); addFloater(r, c, tr("WATER!", "ماء!"), "#38bdf8"); return;
       }
       if (tool === "fix") {
@@ -283,15 +294,6 @@
         sfx.ring();
         disasterMsg = "";
         recalc(); updateHud(); return;
-      }
-      if (tool === "doze") {
-        if (!cell.type || cell.type === "hq") return;
-        const refund = Math.round((TOOL_MAP[cell.type]?.cost || 10) * 0.5);
-        cell.type = null; cell.fire = false;
-        cash += refund;
-        spawnPuff(r, c, "#cbd5e1", 9);
-        addFloater(r, c, `+$${refund}K`, "#fde047");
-        sfx.click(); recalc(); respawnTrucks(); updateHud(); return;
       }
       if (cell.type) return;
       const def = TOOL_MAP[tool];
@@ -597,6 +599,7 @@
           <div class="sc-canvas-wrap">
             <canvas id="scCanvas" width="800" height="475"></canvas>
           </div>
+          <div class="text-xs opacity-80 text-center">${esc(tr("Tap/click to build · Long-press (phone/tablet) or right-click (PC) to demolish (50% refund)", "اضغط للبناء · ضغط مطوّل (جوال/تابلت) أو كليك يمين (كمبيوتر) للهدم واسترداد 50%"))}</div>
 
           <div class="sc-tools">${toolsHtml}</div>
 
@@ -619,17 +622,48 @@
         const my = ((e.clientY - rect.top) / rect.height) * cvs.height;
         return toTile(mx, my);
       };
+      let holdTimer = 0, holdStartX = 0, holdStartY = 0;
+      const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
+
       cvs.addEventListener("pointermove", (e) => {
         hover = pick(e);
-        if (painting && (tool === "road" || tool === "doze")) placeAt(hover.r, hover.c);
+        if (holdTimer && Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) clearHold();
+        if (painting && tool === "road") placeAt(hover.r, hover.c);
       });
       cvs.addEventListener("pointerdown", (e) => {
-        painting = true;
+        if (e.button === 2) return;
         hover = pick(e);
-        placeAt(hover.r, hover.c);
+        const { r, c } = hover;
+        const occupied = r >= 0 && r < N && c >= 0 && c < N && grid[r][c]?.type && grid[r][c].type !== "hq";
+        if ((e.pointerType === "touch" || e.pointerType === "pen") && occupied && tool !== "fix") {
+          clearHold();
+          holdStartX = e.clientX; holdStartY = e.clientY;
+          holdTimer = setTimeout(() => {
+            holdTimer = 0;
+            if (!cvs.isConnected) return;
+            try { navigator.vibrate?.(25); } catch {}
+            dozeAt(r, c);
+          }, 420);
+          return;
+        }
+        painting = true;
+        placeAt(r, c);
       });
-      cvs.addEventListener("pointerup", () => { painting = false; });
-      cvs.addEventListener("pointerleave", () => { painting = false; hover = null; });
+      cvs.addEventListener("pointerup", () => {
+        painting = false;
+        if (holdTimer) {
+          clearHold();
+          if (hover) placeAt(hover.r, hover.c);
+        }
+      });
+      cvs.addEventListener("pointercancel", () => { painting = false; clearHold(); });
+      cvs.addEventListener("pointerleave", () => { painting = false; hover = null; clearHold(); });
+      cvs.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        clearHold();
+        const t = pick(e);
+        dozeAt(t.r, t.c);
+      });
 
       box.querySelectorAll("[data-sc-tool]").forEach((b) => b.addEventListener("click", () => {
         tool = b.getAttribute("data-sc-tool"); sfx.click();
@@ -646,7 +680,7 @@
       box.querySelector("[data-sc-rpg]")?.addEventListener("click", () => { cancelAnimationFrame(raf); onSwitchRpg(); });
 
       runCleanups();
-      onClean(() => cancelAnimationFrame(raf));
+      onClean(() => { clearHold(); cancelAnimationFrame(raf); });
       drawCity(cvs);
     }
 

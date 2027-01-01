@@ -377,12 +377,12 @@
               ["resistor", "▮ Resistor", "▮ مقاومة"],
               ["capacitor", "‖ Capacitor", "‖ مكثف"],
               ["switch", "⏻ Switch", "⏻ مفتاح"],
-              ["erase", "✕ Erase", "✕ مسح"],
             ].map(([k, en, ar]) => `<button type="button" class="rg-tool ${tool === k ? "is-active" : ""}" data-tool="${k}">${esc(tr(en, ar))}</button>`).join("")}
           </div>
           <div class="pro-canvas-wrap" style="max-width:470px">
             <canvas class="pro-canvas" id="rgCvs" width="${COLS * CELL}" height="${ROWS * CELL}"></canvas>
           </div>
+          <div class="text-xs opacity-80 text-center">${esc(tr("Tap/click to place · Long-press (phone/tablet) or right-click (PC) to erase", "اضغط للوضع · ضغط مطوّل (جوال/تابلت) أو كليك يمين (كمبيوتر) للمسح"))}</div>
           ${lv.needC ? `<div class="rg-meter-wrap"><div class="text-xs font-bold mb-1 text-center">${esc(tr("Capacitor Charge Tank", "شحنة المكثف"))}</div><div class="rg-meter-track"><div class="rg-meter-fill" id="capFill" style="width:${Math.round(capCharge * 100)}%"></div></div></div>` : ""}
           <div id="rgCircMsg">${msgHtml(status.overload ? "bad" : status.complete ? "good" : "info", status.msg)}</div>
           <div class="rg-pad-row">
@@ -512,20 +512,74 @@
         raf = requestAnimationFrame(draw);
       }
 
-      cvs.addEventListener("pointerdown", (e) => {
+      const cellAt = (e) => {
         const rect = cvs.getBoundingClientRect();
         const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
         const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
-        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
-        if (grid[r][c] === "bat" || grid[r][c] === "led") return;
-        if (tool === "erase") grid[r][c] = "";
-        else grid[r][c] = tool;
+        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+        return { r, c };
+      };
+      const applyCircuitChange = () => {
         sfx.click();
         analyze();
         if (status.overload) sfx.zap();
         else if (status.complete) sfx.win();
         const msgBox = box.querySelector("#rgCircMsg");
         if (msgBox) msgBox.innerHTML = msgHtml(status.overload ? "bad" : status.complete ? "good" : "info", status.msg);
+      };
+      const eraseAt = (r, c) => {
+        if (!grid[r][c] || grid[r][c] === "bat" || grid[r][c] === "led") return;
+        grid[r][c] = "";
+        applyCircuitChange();
+      };
+      let holdTimer = 0, holdStartX = 0, holdStartY = 0, pendingCell = null;
+      const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } pendingCell = null; };
+
+      cvs.addEventListener("pointerdown", (e) => {
+        if (e.button === 2) return;
+        const hit = cellAt(e);
+        if (!hit) return;
+        const { r, c } = hit;
+        if (grid[r][c] === "bat" || grid[r][c] === "led") return;
+        if ((e.pointerType === "touch" || e.pointerType === "pen") && grid[r][c]) {
+          clearHold();
+          holdStartX = e.clientX; holdStartY = e.clientY;
+          pendingCell = { r, c };
+          holdTimer = setTimeout(() => {
+            holdTimer = 0;
+            pendingCell = null;
+            if (!cvs.isConnected) return;
+            try { navigator.vibrate?.(25); } catch {}
+            eraseAt(r, c);
+          }, 400);
+          return;
+        }
+        grid[r][c] = tool === "erase" ? "wire" : tool;
+        applyCircuitChange();
+      });
+      cvs.addEventListener("pointermove", (e) => {
+        if (!holdTimer) return;
+        if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) clearHold();
+      });
+      cvs.addEventListener("pointerup", () => {
+        if (pendingCell) {
+          const { r, c } = pendingCell;
+          clearHold();
+          if (grid[r][c] !== "bat" && grid[r][c] !== "led") {
+            grid[r][c] = tool === "erase" ? "wire" : tool;
+            applyCircuitChange();
+          }
+          return;
+        }
+        clearHold();
+      });
+      cvs.addEventListener("pointercancel", clearHold);
+      cvs.addEventListener("pointerleave", clearHold);
+      cvs.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        clearHold();
+        const hit = cellAt(e);
+        if (hit) eraseAt(hit.r, hit.c);
       });
 
       box.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => {
@@ -539,7 +593,7 @@
       box.querySelector("[data-nxt]")?.addEventListener("click", () => { cancelAnimationFrame(raf); initLevel(lvlIdx + 1); });
 
       runCleanups();
-      onClean(() => cancelAnimationFrame(raf));
+      onClean(() => { clearHold(); cancelAnimationFrame(raf); });
       draw();
     }
     initLevel(0);
@@ -552,6 +606,7 @@
     const box = stage();
     let raf = 0, running = false, score = 0, lives = 3, cam = 0, tick = 0;
     let px = 60, py = 200, vx = 0, vy = 0, ground = true, dashT = 0, invuln = 0;
+    let coyoteT = 0, jumpBuf = 0, jumpHeld = false;
     let keys = { l: false, r: false };
     let rings = [], foes = [], springs = [], plats = [], particles = [];
 
@@ -701,6 +756,13 @@
             py = p.y - 17; vy = 0; ground = true;
           }
         }
+        if (ground) coyoteT = 6;
+        else if (coyoteT > 0) coyoteT -= 1;
+        if (jumpBuf > 0) jumpBuf -= 1;
+        if (jumpBuf > 0 && coyoteT > 0) {
+          vy = -10.5; ground = false; coyoteT = 0; jumpBuf = 0; sfx.jump();
+        }
+        if (!jumpHeld && vy < -4.2) vy += 0.38;
         for (const sp of springs) {
           if (Math.abs(px - sp.x) < 24 && Math.abs(py + 17 - sp.y) < 16 && vy >= 0) {
             vy = -13.5; sfx.jump(); burst(sp.x, sp.y, "#fde047");
@@ -728,32 +790,59 @@
         draw(); raf = requestAnimationFrame(loop);
       }
 
-      const jump = () => { if (!running) start(); else if (ground) { vy = -10.5; ground = false; sfx.jump(); } };
+      const triggerJump = () => {
+        jumpHeld = true;
+        if (!running) { start(); return; }
+        jumpBuf = 8;
+        if (coyoteT > 0) { vy = -10.5; ground = false; coyoteT = 0; jumpBuf = 0; sfx.jump(); }
+      };
       const dash = () => { if (!running) start(); else { dashT = 22; sfx.ring(); } };
-      const start = () => { cancelAnimationFrame(raf); px = 60; py = 200; vx = 0; vy = 0; cam = 0; tick = 0; dashT = 0; invuln = 0; keys = { l: false, r: false }; score = 0; lives = 3; buildWorld(); running = true; updateHud(); loop(); };
+      const start = () => { cancelAnimationFrame(raf); px = 60; py = 200; vx = 0; vy = 0; cam = 0; tick = 0; dashT = 0; invuln = 0; coyoteT = 0; jumpBuf = 0; jumpHeld = false; keys = { l: false, r: false }; score = 0; lives = 3; buildWorld(); running = true; updateHud(); loop(); };
 
       const kd = (e) => {
         if (e.key === "ArrowLeft" || e.key === "a") { e.preventDefault(); keys.l = true; }
         if (e.key === "ArrowRight" || e.key === "d") { e.preventDefault(); keys.r = true; }
-        if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); jump(); }
+        if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); if (!e.repeat) triggerJump(); }
         if (e.key === "Shift") dash();
       };
       const ku = (e) => {
         if (e.key === "ArrowLeft" || e.key === "a") keys.l = false;
         if (e.key === "ArrowRight" || e.key === "d") keys.r = false;
+        if (e.key === " " || e.key === "ArrowUp") jumpHeld = false;
       };
+      const onBlur = () => { keys.l = false; keys.r = false; jumpHeld = false; };
       runCleanups();
       document.addEventListener("keydown", kd); document.addEventListener("keyup", ku);
-      onClean(() => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku); });
+      window.addEventListener("blur", onBlur);
+      onClean(() => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku); window.removeEventListener("blur", onBlur); });
+
+      const bindCtrl = (el, onDown, onUp) => {
+        if (!el) return;
+        const active = new Set();
+        el.addEventListener("pointerdown", (e) => {
+          if (e.cancelable) e.preventDefault();
+          try { el.setPointerCapture(e.pointerId); } catch {}
+          const wasEmpty = active.size === 0;
+          active.add(e.pointerId);
+          if (wasEmpty) { el.classList.add("is-pressed"); onDown(); }
+        });
+        const rel = (e) => {
+          if (!active.has(e.pointerId)) return;
+          active.delete(e.pointerId);
+          if (active.size === 0) { el.classList.remove("is-pressed"); if (onUp) onUp(); }
+        };
+        el.addEventListener("pointerup", rel);
+        el.addEventListener("pointercancel", rel);
+        el.addEventListener("lostpointercapture", rel);
+        el.addEventListener("contextmenu", (e) => e.preventDefault());
+      };
 
       box.querySelectorAll("[data-hl]").forEach((b) => {
         const k = b.getAttribute("data-hl");
-        b.addEventListener("pointerdown", () => { keys[k] = true; });
-        b.addEventListener("pointerup", () => { keys[k] = false; });
-        b.addEventListener("pointerleave", () => { keys[k] = false; });
+        bindCtrl(b, () => { keys[k] = true; }, () => { keys[k] = false; });
       });
-      box.querySelector("[data-jmp]")?.addEventListener("click", jump);
-      box.querySelector("[data-dash]")?.addEventListener("click", dash);
+      bindCtrl(box.querySelector("[data-jmp]"), triggerJump, () => { jumpHeld = false; });
+      bindCtrl(box.querySelector("[data-dash]"), dash, null);
       box.querySelector("[data-rst]")?.addEventListener("click", start);
       draw();
     }
@@ -1427,26 +1516,451 @@
     render();
   }
 
+  // Dedicated Soldier R seated behind an armored Bubble Cannon turret
+  function drawSoldierRCannon(ctx, cx, cy, aim, recoil, nextCol, t) {
+    const rec = recoil * 12; // backward barrel kick
+    const bob = recoil * 3.5 + Math.sin(t * 0.05) * 1.1;
+    const lookX = Math.cos(aim) * 2.2;
+    const lookY = Math.sin(aim) * 1.4;
+    const firing = recoil > 0.25;
+
+    ctx.save();
+
+    // 1. Fortified steel base plate & curved sandbag parapet (behind turret)
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 44, 78, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawSandbag = (sx, sy, rw, rh, rot, shade) => {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(rot);
+      ctx.fillStyle = shade;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(-rw / 2, -rh / 2, rw, rh, rh / 2);
+      ctx.fill();
+      ctx.stroke();
+      // soft highlight ridge
+      ctx.fillStyle = "rgba(255,248,220,0.22)";
+      ctx.beginPath();
+      ctx.roundRect(-rw / 2 + 5, -rh / 2 + 3, rw - 10, rh * 0.34, 4);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawSandbag(cx - 56, cy + 34, 42, 16, -0.14, "#a68b5b");
+    drawSandbag(cx + 56, cy + 34, 42, 16, 0.14, "#a68b5b");
+    drawSandbag(cx - 46, cy + 20, 38, 15, -0.22, "#bfa26d");
+    drawSandbag(cx + 46, cy + 20, 38, 15, 0.22, "#bfa26d");
+
+    // Circular armored turret platform + brass turntable ring
+    const platGrad = ctx.createLinearGradient(cx, cy + 6, cx, cy + 46);
+    platGrad.addColorStop(0, "#475569");
+    platGrad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = platGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 30, 44, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "#eab308";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 26, 36, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Rivets around turret ring
+    ctx.fillStyle = "#cbd5e1";
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI + 0.2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * 39, cy + 30 + Math.sin(a) * 11.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Soldier R seated behind the cannon on the gunner's perch (clear face at every aim angle!)
+    const sx = cx - 26 - Math.cos(aim) * 4;
+    const sy = cy + 16 + bob;
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // Boots tucked beside the gunner seat
+    [-14, 14].forEach((bx) => {
+      ctx.save();
+      ctx.translate(bx, 13);
+      ctx.fillStyle = "#4b3621";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(-7, -5, 14, 9, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Subtle olive gunner seat backrest behind R
+    ctx.fillStyle = "#364c33";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-21, -24, 42, 34, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chunky Cartoon "R" body (REHAF teal with olive tactical strap)
+    ctx.font = "700 44px 'Fredoka', 'Source Sans 3', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 9;
+    ctx.strokeText("R", 0, -4);
+    ctx.fillStyle = "#14b8a6";
+    ctx.fillText("R", 0, -4);
+
+    // Tactical ammo chest strap across R
+    ctx.save();
+    ctx.strokeStyle = "#4a3728";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-12, 5);
+    ctx.lineTo(10, -14);
+    ctx.stroke();
+    // Little brass cartridge studs on the strap
+    ctx.fillStyle = "#facc15";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    [[-6, 0], [0, -5], [6, -10]].forEach(([px, py]) => {
+      ctx.beginPath();
+      ctx.roundRect(px - 2, py - 2.5, 4, 5, 1);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Focused cartoon eyes tracking the cannon aim
+    const eyeY = -12;
+    [-5, 6].forEach((ex) => {
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(ex, eyeY, 4.4, 5.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(ex + lookX * 0.55, eyeY + lookY * 0.45, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ex + lookX * 0.55 + 0.8, eyeY + lookY * 0.45 - 1.1, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Determined eyebrows tilted slightly inward
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-9, -18.5); ctx.lineTo(-1, -17);
+    ctx.moveTo(10, -18.5); ctx.lineTo(2, -17);
+    ctx.stroke();
+
+    // Rosy cheeks
+    ctx.fillStyle = "rgba(251, 113, 133, 0.58)";
+    ctx.beginPath();
+    ctx.ellipse(-10, -6, 2.6, 1.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(11, -6, 2.6, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mouth ("O" shout on fire, confident grin while aiming)
+    if (firing) {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(0.5, -2, 3.6, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0.5, -5.5, 4.2, 0.25, Math.PI - 0.25);
+      ctx.stroke();
+    }
+
+    // Olive-green Soldier Helmet with camo band, chinstrap & gold star!
+    ctx.strokeStyle = "#4a3728";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, -18);
+    ctx.quadraticCurveTo(-13, -6, -4, -3);
+    ctx.moveTo(14, -18);
+    ctx.quadraticCurveTo(13, -6, 5, -3);
+    ctx.stroke();
+
+    const helmGrad = ctx.createLinearGradient(0, -35, 0, -15);
+    helmGrad.addColorStop(0, "#6fa361");
+    helmGrad.addColorStop(0.6, "#4c7c41");
+    helmGrad.addColorStop(1, "#33572b");
+    ctx.fillStyle = helmGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, -19, 17, Math.PI, 0, false);
+    ctx.lineTo(19.5, -17);
+    ctx.quadraticCurveTo(0, -21, -19.5, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet olive webbing band
+    ctx.strokeStyle = "#2d4c26";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-15.8, -22);
+    ctx.quadraticCurveTo(0, -25.5, 15.8, -22);
+    ctx.stroke();
+
+    // Gloss highlight
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(-6, -28, 5, 2.6, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Golden star emblem on helmet front
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i += 1) {
+      const angOuter = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      const angInner = angOuter + Math.PI / 5;
+      const ox = Math.cos(angOuter) * 4.8;
+      const oy = -27.5 + Math.sin(angOuter) * 4.8;
+      const ix = Math.cos(angInner) * 2.1;
+      const iy = -27.5 + Math.sin(angInner) * 2.1;
+      if (i === 0) ctx.moveTo(ox, oy);
+      else ctx.lineTo(ox, oy);
+      ctx.lineTo(ix, iy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore(); // end Soldier R
+
+    // Olive arm sleeve reaching from Soldier R's side straight to the turret grip!
+    const gripWorldX = cx + Math.cos(aim) * (-20 - rec) - Math.sin(aim) * 14;
+    const gripWorldY = (cy + 4) + Math.sin(aim) * (-20 - rec) + Math.cos(aim) * 14;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 11;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx + 10, sy - 2);
+    ctx.quadraticCurveTo((sx + gripWorldX) * 0.5, sy + 4, gripWorldX, gripWorldY);
+    ctx.stroke();
+    ctx.strokeStyle = "#4c7c41";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(sx + 10, sy - 2);
+    ctx.quadraticCurveTo((sx + gripWorldX) * 0.5, sy + 4, gripWorldX, gripWorldY);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Rotating Bubble Cannon Barrel (layered in front so Soldier R sits BEHIND the gun!)
+    ctx.save();
+    ctx.translate(cx, cy + 4);
+    ctx.rotate(aim);
+
+    // Barrel recoil offset along firing axis
+    ctx.save();
+    ctx.translate(-rec, 0);
+
+    // Twin rear handles + Soldier R's gloved hands gripping them!
+    [-16, 16].forEach((hy) => {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-10, hy * 0.65);
+      ctx.lineTo(-22, hy);
+      ctx.stroke();
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-10, hy * 0.65);
+      ctx.lineTo(-22, hy);
+      ctx.stroke();
+
+      // White soldier glove holding each rear grip
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-20, hy, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Olive cuff
+      ctx.fillStyle = "#4c7c41";
+      ctx.beginPath();
+      ctx.roundRect(-26, hy - 4, 6, 8, 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Armored steel breech / chamber behind barrel
+    const breechGrad = ctx.createLinearGradient(0, -18, 0, 18);
+    breechGrad.addColorStop(0, "#64748b");
+    breechGrad.addColorStop(0.5, "#334155");
+    breechGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = breechGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-14, -17, 26, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Olive armored main cannon barrel
+    const barrelGrad = ctx.createLinearGradient(0, -13, 0, 13);
+    barrelGrad.addColorStop(0, "#6b9365");
+    barrelGrad.addColorStop(0.32, "#4e7348");
+    barrelGrad.addColorStop(0.85, "#2b4228");
+    barrelGrad.addColorStop(1, "#1a2918");
+    ctx.fillStyle = barrelGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(6, -13.5, 42, 27, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Barrel top sheen stripe
+    ctx.fillStyle = "rgba(255,255,255,0.2)";
+    ctx.beginPath();
+    ctx.roundRect(10, -10.5, 34, 5, 2.5);
+    ctx.fill();
+
+    // Live color-preview window showing loaded bubble color inside barrel!
+    ctx.fillStyle = "#0b1a26";
+    ctx.strokeStyle = "#eab308";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(16, -7, 19, 14, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = nextCol;
+    ctx.beginPath();
+    ctx.arc(25.5, 0, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath();
+    ctx.arc(24, -1.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flared brass muzzle collar
+    const muzGrad = ctx.createLinearGradient(0, -17, 0, 17);
+    muzGrad.addColorStop(0, "#fef08a");
+    muzGrad.addColorStop(0.45, "#eab308");
+    muzGrad.addColorStop(1, "#a16207");
+    ctx.fillStyle = muzGrad;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(44, -16.5, 11, 33, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark bore opening
+    ctx.fillStyle = "#09131c";
+    ctx.beginPath();
+    ctx.ellipse(54.5, 0, 3.5, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Loaded bubble peeking right at the muzzle tip
+    if (recoil < 0.15) {
+      ctx.fillStyle = nextCol;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(54, 0, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.arc(51, -4, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Muzzle flash burst when firing!
+    if (recoil > 0.35) {
+      const fAlpha = (recoil - 0.35) / 0.65;
+      ctx.save();
+      ctx.globalAlpha = fAlpha;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.moveTo(56, -8);
+      ctx.lineTo(78 + recoil * 12, -14);
+      ctx.lineTo(68, -2);
+      ctx.lineTo(86 + recoil * 14, 0);
+      ctx.lineTo(68, 2);
+      ctx.lineTo(78 + recoil * 12, 14);
+      ctx.lineTo(56, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(61, 0, 7 * fAlpha + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore(); // end recoil offset
+
+    // Stationary center trunnion pivot bolt on turret side
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // end turret rotation
+    ctx.restore();
+  }
+
   // =========================================================
-  // 9. BUBBLE CANNON (Aim, Bounce & Match 3!)
+  // 9. BUBBLE CANNON (Soldier R Turret — Aim, Bounce & Match 3!)
   // =========================================================
   function mountBubbles(g) {
     const box = stage();
     const COLS = ["#ef4444", "#fde047", "#38bdf8", "#22c55e"];
+    const CW = 520, CH = 350, CX = 260, CY = 294, MUZZLE = 58, R = 18;
     let raf = 0, aim = -Math.PI / 2, shot = null, score = 0, grid = [], nextCol = COLS[0];
-    const R = 18;
+    let recoil = 0, tick = 0, puffs = [];
     const init = () => {
       grid = [];
       for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) {
         grid.push({ x: 34 + c * 42 + (r % 2) * 18, y: 30 + r * 34, c: COLS[rand(0, 3)] });
       }
-      nextCol = COLS[rand(0, 3)]; shot = null;
+      nextCol = COLS[rand(0, 3)]; shot = null; recoil = 0; puffs = [];
     };
-    function render(msg = tr("Aim with mouse/touch & tap to shoot! Pop matching colors!", "صوّب بالماوس أو الإصبع وأطلق لفرقعة الألوان المتشابهة!")) {
+    function render(msg = tr("Aim Soldier R's cannon & tap to fire! Pop 3+ matching bubbles!", "صوّب مدفع الجندي R واضغط للإطلاق وفرقعة 3 فقاعات متشابهة!")) {
       box.innerHTML = `
         ${headHtml(g, [{ label: tr("SCORE", "نقاط"), val: score }, { label: tr("LEFT", "المتبقي"), val: grid.length }, { label: tr("BEST", "الأفضل"), val: getBest("rg_bub_best") }])}
         <div class="pro-body">
-          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="520" height="320"></canvas></div>
+          <div class="pro-canvas-wrap"><canvas class="pro-canvas" id="rgCvs" width="${CW}" height="${CH}"></canvas></div>
           ${msgHtml("info", msg)}
           <div class="rg-pad-row"><button type="button" class="rg-ctrl rg-ctrl--gold" data-rst>${esc(tr("New Wall", "لوحة جديدة"))}</button></div>
         </div>
@@ -1454,26 +1968,88 @@
       const cvs = box.querySelector("#rgCvs"), ctx = cvs.getContext("2d");
       if (!grid.length) init();
       const hud = () => { const s = box.querySelectorAll(".pro-stat strong"); if (s[0]) s[0].textContent = String(score); if (s[1]) s[1].textContent = String(grid.length); if (s[2]) s[2].textContent = String(getBest("rg_bub_best")); };
-      const draw = () => {
-        ctx.fillStyle = "#081c2e"; ctx.fillRect(0, 0, 520, 320);
-        // Aim guide
-        ctx.strokeStyle = "rgba(253,224,71,0.5)"; ctx.setLineDash([6, 8]);
-        ctx.beginPath(); ctx.moveTo(260, 294); ctx.lineTo(260 + Math.cos(aim) * 180, 294 + Math.sin(aim) * 180); ctx.stroke(); ctx.setLineDash([]);
-        for (const b of grid) {
-          ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.arc(b.x - 5, b.y - 5, 5, 0, Math.PI * 2); ctx.fill();
+
+      const drawAimGuide = () => {
+        let px = CX + Math.cos(aim) * MUZZLE;
+        let py = (CY + 4) + Math.sin(aim) * MUZZLE;
+        let vx = Math.cos(aim), vy = Math.sin(aim);
+        ctx.save();
+        ctx.strokeStyle = "rgba(253,224,71,0.58)";
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        for (let step = 0; step < 38; step += 1) {
+          px += vx * 8; py += vy * 8;
+          if (px < R) { px = R; vx = -vx; ctx.lineTo(px, py); }
+          else if (px > CW - R) { px = CW - R; vx = -vx; ctx.lineTo(px, py); }
+          if (py < R + 4 || grid.some((b) => Math.hypot(b.x - px, b.y - py) < R * 1.9)) break;
         }
-        if (shot) { ctx.fillStyle = shot.c; ctx.beginPath(); ctx.arc(shot.x, shot.y, R, 0, Math.PI * 2); ctx.fill(); }
-        // Cartoon R peeking beside the cannon aiming with you!
-        drawCartoonR(ctx, 214, 294, { scale: 0.62, facing: Math.cos(aim) < -0.15 ? -1 : 1, moving: false });
-        // Cannon bubble
-        ctx.fillStyle = nextCol; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(260, 294, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
       };
+
+      const draw = () => {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, CH);
+        bgGrad.addColorStop(0, "#081c2e");
+        bgGrad.addColorStop(0.82, "#0d2940");
+        bgGrad.addColorStop(1, "#10212b");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, CW, CH);
+
+        // Aim guide (from barrel muzzle, with 1 wall-bounce preview)
+        drawAimGuide();
+
+        // Bubbles wall
+        for (const b of grid) {
+          ctx.fillStyle = b.c;
+          ctx.strokeStyle = "rgba(16,54,48,0.45)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.42)";
+          ctx.beginPath(); ctx.arc(b.x - 5, b.y - 5, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Flying shot bubble
+        if (shot) {
+          ctx.fillStyle = shot.c;
+          ctx.strokeStyle = "rgba(255,255,255,0.8)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(shot.x, shot.y, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.48)";
+          ctx.beginPath(); ctx.arc(shot.x - 5, shot.y - 5, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Smoke puffs drifting from cannon muzzle
+        for (const p of puffs) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Soldier R seated behind the rotating Bubble Cannon!
+        drawSoldierRCannon(ctx, CX, CY, aim, recoil, nextCol, tick);
+      };
+
       const loop = () => {
+        tick += 1;
+        if (recoil > 0) recoil = Math.max(0, recoil - 0.085);
+        if (puffs.length) {
+          puffs.forEach((p) => { p.x += p.vx; p.y += p.vy; p.r += 0.35; p.life -= 0.045; });
+          puffs = puffs.filter((p) => p.life > 0);
+        }
         if (shot) {
           shot.x += shot.vx; shot.y += shot.vy;
-          if (shot.x < R || shot.x > 520 - R) shot.vx *= -1;
+          if (shot.x < R || shot.x > CW - R) {
+            shot.vx *= -1;
+            shot.x = clamp(shot.x, R, CW - R);
+          }
           const hitB = grid.some((b) => Math.hypot(b.x - shot.x, b.y - shot.y) < R * 1.9);
           if (hitB || shot.y < R + 4) {
             const snapped = { x: shot.x, y: shot.y, c: shot.c };
@@ -1494,15 +2070,32 @@
         }
         draw(); raf = requestAnimationFrame(loop);
       };
+
       const aimAt = (cx, cy) => {
         const r = cvs.getBoundingClientRect();
-        const x = ((cx - r.left) / r.width) * 520, y = ((cy - r.top) / r.height) * 320;
-        aim = clamp(Math.atan2(y - 294, x - 260), -Math.PI + 0.18, -0.18);
+        const x = ((cx - r.left) / r.width) * CW, y = ((cy - r.top) / r.height) * CH;
+        aim = clamp(Math.atan2(y - (CY + 4), x - CX), -Math.PI + 0.22, -0.22);
       };
       cvs.addEventListener("pointermove", (e) => aimAt(e.clientX, e.clientY));
       cvs.addEventListener("pointerdown", (e) => {
         aimAt(e.clientX, e.clientY);
-        if (!shot) { shot = { x: 260, y: 294, vx: Math.cos(aim) * 9, vy: Math.sin(aim) * 9, c: nextCol }; sfx.pop(); }
+        if (!shot) {
+          const mx = CX + Math.cos(aim) * MUZZLE;
+          const my = (CY + 4) + Math.sin(aim) * MUZZLE;
+          shot = { x: mx, y: my, vx: Math.cos(aim) * 9.5, vy: Math.sin(aim) * 9.5, c: nextCol };
+          recoil = 1;
+          for (let i = 0; i < 4; i += 1) {
+            puffs.push({
+              x: mx,
+              y: my,
+              vx: Math.cos(aim + (Math.random() - 0.5) * 0.9) * (1.2 + Math.random() * 1.4),
+              vy: Math.sin(aim + (Math.random() - 0.5) * 0.9) * (1.2 + Math.random() * 1.4) - 0.4,
+              r: 4 + Math.random() * 3,
+              life: 0.75,
+            });
+          }
+          sfx.pop();
+        }
       });
       box.querySelector("[data-rst]")?.addEventListener("click", () => { init(); score = 0; hud(); });
       runCleanups(); onClean(() => cancelAnimationFrame(raf));

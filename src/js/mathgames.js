@@ -918,7 +918,38 @@
             if (sel && sel[0] === r && sel[1] === c) btn.classList.add("is-selected");
             if (badCells.has(`${r},${c}`)) btn.classList.add("is-bad");
             btn.textContent = user[r][c] ? String(user[r][c]) : "";
-            btn.addEventListener("click", () => { sel = [r, c]; render(); });
+            let cHold = 0, cx = 0, cy = 0, cSup = 0;
+            const cClr = () => { if (cHold) { clearTimeout(cHold); cHold = 0; } };
+            const cErase = () => { sel = [r, c]; setDigit(0); };
+            btn.addEventListener("pointerdown", (e) => {
+              if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+              if (!user[r][c]) return;
+              cClr();
+              cx = e.clientX; cy = e.clientY;
+              cHold = setTimeout(() => {
+                cHold = 0;
+                if (!btn.isConnected) return;
+                cSup = Date.now();
+                try { navigator.vibrate?.(25); } catch {}
+                cErase();
+              }, 400);
+            });
+            btn.addEventListener("pointermove", (e) => {
+              if (cHold && Math.hypot(e.clientX - cx, e.clientY - cy) > 10) cClr();
+            });
+            btn.addEventListener("pointerup", cClr);
+            btn.addEventListener("pointercancel", cClr);
+            btn.addEventListener("pointerleave", cClr);
+            btn.addEventListener("contextmenu", (e) => {
+              e.preventDefault();
+              if (Date.now() - cSup < 800) return;
+              cErase();
+            });
+            btn.addEventListener("click", () => {
+              if (Date.now() - cSup < 800) { cSup = 0; return; }
+              sel = [r, c];
+              render();
+            });
             board.appendChild(btn);
           }
         }

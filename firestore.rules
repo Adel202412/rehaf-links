@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 8
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mr.soufi1990@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Validation Blueprints (exact sync with firebase-blueprint.json) ----
+    function isValidVisit(data) {
+      return data.keys().hasAll(['section', 'day', 'isUniqueDay', 'createdAt'])
+        && data.keys().hasOnly(['section', 'day', 'isUniqueDay', 'createdAt'])
+        && data.section is string
+        && data.section.size() <= 16
+        && data.section in ['home', 'store', 'setup', 'games']
+        && data.day is string
+        && data.day.size() == 10
+        && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.isUniqueDay is bool
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // ---- /visits/{visitId} ----
+    // Public anonymous write-only event ingestion (strictly validated, zero PII).
+    // All reads (get/list/aggregations) and deletes are strictly restricted to verified admins.
+    match /visits/{visitId} {
+      allow get: if isAdmin() && isValidId(visitId);
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId) && isValidVisit(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+
+    // ---- /admins/{uid} ----
+    // Managed solely out-of-band in Firebase Console; zero client writes.
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

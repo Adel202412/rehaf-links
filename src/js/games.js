@@ -1546,18 +1546,30 @@
 
   function bindHoldButton(el, onDown, onUp) {
     if (!el) return;
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      el.classList.add("is-pressed");
-      onDown();
-    });
-    const release = () => {
-      el.classList.remove("is-pressed");
-      onUp();
+    const active = new Set();
+    const down = (e) => {
+      if (e.cancelable) e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      const wasEmpty = active.size === 0;
+      active.add(e.pointerId);
+      if (wasEmpty) {
+        el.classList.add("is-pressed");
+        onDown();
+      }
     };
+    const release = (e) => {
+      if (!active.has(e.pointerId)) return;
+      active.delete(e.pointerId);
+      if (active.size === 0) {
+        el.classList.remove("is-pressed");
+        onUp();
+      }
+    };
+    el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", release);
     el.addEventListener("pointercancel", release);
-    el.addEventListener("pointerleave", release);
+    el.addEventListener("lostpointercapture", release);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
   function init() {

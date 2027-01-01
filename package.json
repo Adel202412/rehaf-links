@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check src/js/app.js && node --check src/js/faq.js && node --check src/js/supplies.js && node --check src/js/sudoku.js && node --check src/js/games.js && node --check src/js/mathgames.js && node --check src/js/adultgames.js && node --check src/js/carrace.js && node --check src/js/circlerope.js && node --check src/js/duckhunt.js && node --check src/js/memorygames.js && node --check src/js/proarcade.js && node --check src/js/ee_lab.js && node --check src/js/pm_sim.js && node --check src/js/pm_city.js && node --check src/js/realgames.js",
-    "lint": "node --check server.js && node --check src/js/app.js && node --check src/js/faq.js && node --check src/js/supplies.js && node --check src/js/sudoku.js && node --check src/js/games.js && node --check src/js/mathgames.js && node --check src/js/adultgames.js && node --check src/js/carrace.js && node --check src/js/circlerope.js && node --check src/js/duckhunt.js && node --check src/js/memorygames.js && node --check src/js/proarcade.js && node --check src/js/ee_lab.js && node --check src/js/pm_sim.js && node --check src/js/pm_city.js && node --check src/js/realgames.js"
+    "build": "node --check server.js && node --check src/js/app.js && node --check src/js/faq.js && node --check src/js/supplies.js && node --check src/js/sudoku.js && node --check src/js/games.js && node --check src/js/mathgames.js && node --check src/js/adultgames.js && node --check src/js/carrace.js && node --check src/js/circlerope.js && node --check src/js/duckhunt.js && node --check src/js/memorygames.js && node --check src/js/proarcade.js && node --check src/js/ee_lab.js && node --check src/js/pm_sim.js && node --check src/js/pm_city.js && node --check src/js/realgames.js && node --check src/js/analytics.js && node --check src/js/analytics-admin.js",
+    "lint": "node --check server.js && node --check src/js/app.js && node --check src/js/faq.js && node --check src/js/supplies.js && node --check src/js/sudoku.js && node --check src/js/games.js && node --check src/js/mathgames.js && node --check src/js/adultgames.js && node --check src/js/carrace.js && node --check src/js/circlerope.js && node --check src/js/duckhunt.js && node --check src/js/memorygames.js && node --check src/js/proarcade.js && node --check src/js/ee_lab.js && node --check src/js/pm_sim.js && node --check src/js/pm_city.js && node --check src/js/realgames.js && node --check src/js/analytics.js && node --check src/js/analytics-admin.js"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -15,5 +15,9 @@
     "multer": "^2.5.0",
     "nodemailer": "^11.4.1",
     "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.17.0"
   }
 }

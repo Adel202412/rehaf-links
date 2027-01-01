@@ -987,10 +987,16 @@
 
   function mountMines(g) {
     const box = stageEl();
-    const N = 7, MINES = 7;
-    let grid = [], open = new Set(), flag = new Set(), flagMode = false, seeded = false, over = false, msg = tr("Tap to reveal safe cells (first tap is always safe!).", "اضغط لكشف الخانات الآمنة (أول ضغطة آمنة دائماً).");
+    const N = 7, MINES = 7, LONG_MS = 400;
+    let grid = [], open = new Set(), flag = new Set(), seeded = false, over = false;
+    let holdTimer = 0, suppressKey = "", suppressAt = 0;
+    let msg = tr(
+      "Tap to reveal · Long-press (phone/tablet) or right-click (PC) to flag.",
+      "اضغط للكشف · ضغط مطوّل (جوال/تابلت) أو كليك يمين (كمبيوتر) لوضع العلم."
+    );
 
     function key(r, c) { return `${r},${c}`; }
+    function clearHold() { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } }
     function seed(sr, sc) {
       grid = Array.from({ length: N }, () => Array(N).fill(0));
       let placed = 0;
@@ -1021,7 +1027,46 @@
         }
       }
     }
-    function reset() { open = new Set(); flag = new Set(); seeded = false; over = false; msg = tr("Find all safe squares!", "اكشف جميع المربعات الآمنة!"); render(); }
+    function toggleFlag(r, c) {
+      if (over) return;
+      const k = key(r, c);
+      if (open.has(k)) return;
+      if (flag.has(k)) flag.delete(k); else flag.add(k);
+      sfx.click();
+      render();
+    }
+    function dig(r, c) {
+      if (over) return;
+      const k = key(r, c);
+      if (open.has(k) || flag.has(k)) return;
+      if (!seeded) seed(r, c);
+      if (grid[r][c] === -1) {
+        over = true;
+        sfx.lose();
+        msg = tr("Boom! Try a fresh grid.", "انفجر لغم! جرّب شبكة جديدة.");
+        render();
+        return;
+      }
+      reveal(r, c);
+      sfx.click();
+      if (open.size >= N * N - MINES) {
+        over = true;
+        setBest("sega_mines_wins", getBest("sega_mines_wins") + 1);
+        sfx.win();
+        msg = tr("Field cleared!", "تم تطهير الشبكة بنجاح!");
+      }
+      render();
+    }
+    function reset() {
+      clearHold();
+      open = new Set(); flag = new Set(); seeded = false; over = false;
+      suppressKey = ""; suppressAt = 0;
+      msg = tr(
+        "Tap to reveal · Long-press (phone/tablet) or right-click (PC) to flag.",
+        "اضغط للكشف · ضغط مطوّل (جوال/تابلت) أو كليك يمين (كمبيوتر) لوضع العلم."
+      );
+      render();
+    }
     function render() {
       const cells = Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, c) => {
         const k = key(r, c), isOpen = open.has(k), isFlag = flag.has(k), isBoom = over && seeded && grid[r][c] === -1;
@@ -1029,29 +1074,60 @@
         return `<button type="button" class="pro-mine-cell ${isBoom ? "is-boom" : isOpen ? "is-open" : ""}" data-mr="${r}" data-mc="${c}">${txt}</button>`;
       }).join("")).join("");
       box.innerHTML = `
-        ${headHtml(g, [{ label: tr("MINES", "ألغام"), val: MINES }, { label: tr("WINS", "فوز"), val: getBest("sega_mines_wins") }])}
+        ${headHtml(g, [{ label: tr("MINES", "ألغام"), val: MINES - flag.size }, { label: tr("WINS", "فوز"), val: getBest("sega_mines_wins") }])}
         <div class="pro-body">
           <div class="pro-mine-grid" dir="ltr">${cells}</div>
           ${msgHtml("info", msg)}
           <div class="pro-btn-row">
-            <button type="button" class="pro-btn ${flagMode ? "pro-btn--active" : ""}" data-flag>${esc(flagMode ? tr("🚩 Flag ON", "🚩 وضع العلم") : tr("Dig Mode", "وضع الكشف"))}</button>
             <button type="button" class="pro-btn pro-btn--gold" data-rst>${esc(tr("New Grid", "شبكة جديدة"))}</button>
           </div>
         </div>
       `;
-      box.querySelector("[data-flag]")?.addEventListener("click", () => { flagMode = !flagMode; render(); });
       box.querySelector("[data-rst]")?.addEventListener("click", reset);
-      box.querySelectorAll("[data-mr]").forEach((btn) => btn.addEventListener("click", () => {
-        if (over) return;
-        const r = Number(btn.getAttribute("data-mr")), c = Number(btn.getAttribute("data-mc")), k = key(r, c);
-        if (flagMode) { if (flag.has(k)) flag.delete(k); else flag.add(k); sfx.click(); render(); return; }
-        if (!seeded) seed(r, c);
-        if (flag.has(k)) return;
-        if (grid[r][c] === -1) { over = true; sfx.lose(); msg = tr("Boom! Try a fresh grid.", "انفجر لغم! جرّب شبكة جديدة."); render(); return; }
-        reveal(r, c); sfx.click();
-        if (open.size >= N * N - MINES) { over = true; setBest("sega_mines_wins", getBest("sega_mines_wins") + 1); sfx.win(); msg = tr("Field cleared!", "تم تطهير الشبكة بنجاح!"); }
-        render();
-      }));
+      box.querySelector(".pro-mine-grid")?.addEventListener("contextmenu", (e) => e.preventDefault());
+      box.querySelectorAll("[data-mr]").forEach((btn) => {
+        const r = Number(btn.getAttribute("data-mr"));
+        const c = Number(btn.getAttribute("data-mc"));
+        const k = key(r, c);
+        let sx = 0, sy = 0;
+
+        btn.addEventListener("pointerdown", (e) => {
+          if (over || open.has(k)) return;
+          if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+          clearHold();
+          sx = e.clientX; sy = e.clientY;
+          holdTimer = setTimeout(() => {
+            holdTimer = 0;
+            if (!btn.isConnected) return;
+            suppressKey = k;
+            suppressAt = Date.now();
+            try { navigator.vibrate?.(25); } catch {}
+            toggleFlag(r, c);
+          }, LONG_MS);
+        });
+        btn.addEventListener("pointermove", (e) => {
+          if (!holdTimer) return;
+          if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clearHold();
+        });
+        btn.addEventListener("pointerup", clearHold);
+        btn.addEventListener("pointercancel", clearHold);
+        btn.addEventListener("pointerleave", clearHold);
+
+        btn.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          if (suppressKey === k && Date.now() - suppressAt < 800) return;
+          toggleFlag(r, c);
+        });
+
+        btn.addEventListener("click", (e) => {
+          if (e.button && e.button !== 0) return;
+          if (suppressKey === k && Date.now() - suppressAt < 800) {
+            suppressKey = "";
+            return;
+          }
+          dig(r, c);
+        });
+      });
     }
     render();
   }

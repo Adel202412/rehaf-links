@@ -602,6 +602,10 @@ app.get(['/games', '/games.html'], (req, res) => {
   sendWithOrigin('games.html', 'text/html; charset=utf-8', req, res);
 });
 
+app.get(['/analytics', '/analytics.html'], (req, res) => {
+  sendWithOrigin('analytics.html', 'text/html; charset=utf-8', req, res);
+});
+
 // Existing asset aliases
 app.get('/assets/Mascot.webp', (_req, res) => {
   res.sendFile(path.join(__dirname, 'assets', 'mascot.webp'));
@@ -616,7 +620,11 @@ const BLOCKED_STATIC_PATHS = new Set([
   '/package-lock.json',
   '/bun.lock',
   '/bun.lockb',
-  '/metadata.json'
+  '/metadata.json',
+  '/firestore.rules',
+  '/firebase-blueprint.json',
+  '/security_spec.md',
+  '/eslint.config.mjs'
 ]);
 app.use((req, res, next) => {
   let cleanPath = '';

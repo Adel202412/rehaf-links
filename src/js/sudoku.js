@@ -325,6 +325,24 @@
     return true;
   }
 
+  function toggleNote(num) {
+    if (!game || game.solved || selectedIdx < 0) return;
+    if (game.given[selectedIdx] !== 0) return;
+    if (game.board[selectedIdx] !== 0) return;
+    startTimer();
+    pushHistory();
+    const notes = game.notes[selectedIdx];
+    const pos = notes.indexOf(num);
+    if (pos !== -1) notes.splice(pos, 1);
+    else {
+      notes.push(num);
+      notes.sort((a, b) => a - b);
+    }
+    saveGame();
+    renderBoard();
+    renderControls();
+  }
+
   function handleNumberInput(num) {
     if (!game || game.solved || selectedIdx < 0) return;
     if (game.given[selectedIdx] !== 0) return;
@@ -332,18 +350,7 @@
     startTimer();
 
     if (notesMode) {
-      if (game.board[selectedIdx] !== 0) return;
-      pushHistory();
-      const notes = game.notes[selectedIdx];
-      const pos = notes.indexOf(num);
-      if (pos !== -1) notes.splice(pos, 1);
-      else {
-        notes.push(num);
-        notes.sort((a, b) => a - b);
-      }
-      saveGame();
-      renderBoard();
-      renderControls();
+      toggleNote(num);
       return;
     }
 
@@ -518,7 +525,39 @@
         const c = i % 9;
         if (c === 2 || c === 5) cell.classList.add("is-box-right");
         if (r === 2 || r === 5) cell.classList.add("is-box-bottom");
+        let cellHold = 0, cellX = 0, cellY = 0, cellSup = 0;
+        const clearCellHold = () => { if (cellHold) { clearTimeout(cellHold); cellHold = 0; } };
+        const quickEraseCell = () => {
+          if (game.solved || game.given[i] !== 0) return;
+          selectedIdx = i;
+          handleErase();
+        };
+        cell.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+          if (game.solved || game.given[i] !== 0) return;
+          clearCellHold();
+          cellX = e.clientX; cellY = e.clientY;
+          cellHold = setTimeout(() => {
+            cellHold = 0;
+            if (!cell.isConnected) return;
+            cellSup = Date.now();
+            try { navigator.vibrate?.(25); } catch {}
+            quickEraseCell();
+          }, 400);
+        });
+        cell.addEventListener("pointermove", (e) => {
+          if (cellHold && Math.hypot(e.clientX - cellX, e.clientY - cellY) > 10) clearCellHold();
+        });
+        cell.addEventListener("pointerup", clearCellHold);
+        cell.addEventListener("pointercancel", clearCellHold);
+        cell.addEventListener("pointerleave", clearCellHold);
+        cell.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          if (Date.now() - cellSup < 800) return;
+          quickEraseCell();
+        });
         cell.addEventListener("click", () => {
+          if (Date.now() - cellSup < 800) { cellSup = 0; return; }
           if (game.solved) return;
           selectedIdx = i;
           renderBoard();
@@ -621,10 +660,37 @@
       });
     });
 
-    // Number pad
+    // Number pad (tap/click = place digit; long-press/right-click = toggle pencil note)
     document.querySelectorAll(".sudoku-num-btn[data-num]").forEach((btn) => {
+      const num = Number(btn.getAttribute("data-num"));
+      let hold = 0, sx = 0, sy = 0, supAt = 0;
+      const clr = () => { if (hold) { clearTimeout(hold); hold = 0; } };
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+        if (!(num >= 1 && num <= 9)) return;
+        clr();
+        sx = e.clientX; sy = e.clientY;
+        hold = setTimeout(() => {
+          hold = 0;
+          if (!btn.isConnected) return;
+          supAt = Date.now();
+          try { navigator.vibrate?.(25); } catch {}
+          toggleNote(num);
+        }, 380);
+      });
+      btn.addEventListener("pointermove", (e) => {
+        if (hold && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clr();
+      });
+      btn.addEventListener("pointerup", clr);
+      btn.addEventListener("pointercancel", clr);
+      btn.addEventListener("pointerleave", clr);
+      btn.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (Date.now() - supAt < 800) return;
+        if (num >= 1 && num <= 9) toggleNote(num);
+      });
       btn.addEventListener("click", () => {
-        const num = Number(btn.getAttribute("data-num"));
+        if (Date.now() - supAt < 800) { supAt = 0; return; }
         if (num >= 1 && num <= 9) handleNumberInput(num);
       });
     });

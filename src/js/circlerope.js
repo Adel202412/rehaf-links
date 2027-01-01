@@ -901,11 +901,30 @@
 
   function bindHold(el, onDown, onUp) {
     if (!el) return;
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.classList.add("is-pressed"); onDown(); });
-    const rel = () => { el.classList.remove("is-pressed"); onUp(); };
+    const active = new Set();
+    const down = (e) => {
+      if (e.cancelable) e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      const wasEmpty = active.size === 0;
+      active.add(e.pointerId);
+      if (wasEmpty) {
+        el.classList.add("is-pressed");
+        onDown();
+      }
+    };
+    const rel = (e) => {
+      if (!active.has(e.pointerId)) return;
+      active.delete(e.pointerId);
+      if (active.size === 0) {
+        el.classList.remove("is-pressed");
+        onUp();
+      }
+    };
+    el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", rel);
     el.addEventListener("pointercancel", rel);
-    el.addEventListener("pointerleave", rel);
+    el.addEventListener("lostpointercapture", rel);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
   function applyLang() {

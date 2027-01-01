@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "Visit": {
+      "title": "Visit",
+      "description": "Anonymous, non-PII page-section visit event used for private aggregate analytics.",
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": ["home", "store", "setup", "games"],
+          "description": "Canonical site section visited."
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC calendar date of the visit in YYYY-MM-DD format."
+        },
+        "isUniqueDay": {
+          "type": "boolean",
+          "description": "True when this browser had not yet been counted for the current calendar day."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced to equal request.time."
+        }
+      },
+      "required": ["section", "day", "isUniqueDay", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Additional authorized administrator UID document managed manually in Firebase Console.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier granting read access to aggregate visit counts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin grant was created."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/Visit" },
+      "description": "Write-only anonymous visit records (public create with strict validation, admin-only read and delete, immutable)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Trusted administrator lookup table (read by owning user only, no client writes)."
+    }
+  }
+}
